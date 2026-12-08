@@ -1,0 +1,18 @@
+{
+  "name": "GRAMYA Artisan Intelligence Platform",
+  "short_name": "GRAMYA",
+  "description": "Artisan production, fulfilment and impact workspace.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f6ef",
+  "theme_color": "#174d3a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
