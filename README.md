@@ -4,7 +4,7 @@ Artisan Intelligence Platform for corporate orders, rural artisan production and
 
 ## Frontend
 
-The React, TypeScript and Vite application lives in [`frontend/`](./frontend/).
+The React, JavaScript and Vite application lives in [`frontend/`](./frontend/). Its UI uses Material UI components alongside the existing GRAMYA design system and CSS.
 
 ```sh
 cd frontend
