@@ -1,0 +1,30 @@
+{
+  "name": "kalai360-ai-backend",
+  "version": "1.0.0",
+  "description": "KALAI360 AI and Optimisation module backend for Kottravai",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "seed": "node src/seed/sampleData.js"
+  },
+  "keywords": [
+    "kalai360",
+    "gramya",
+    "erp",
+    "ai",
+    "optimisation"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "mongoose": "^8.9.5"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "supertest": "^7.0.0"
+  }
+}
