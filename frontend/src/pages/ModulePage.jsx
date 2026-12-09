@@ -1180,14 +1180,32 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                             <label className="form-field form-full"><span>Notes (optional)</span><input value={procNotes} onChange={(e) => setProcNotes(e.target.value)} placeholder="Optional notes" disabled={submitting} /></label>
                         </>
                     ) : isProduction ? (
+                        (() => {
+                            const selectedOrderObj = refOrders.find((o) => o._id === orderId);
+                            const orderClusterId = selectedOrderObj?.cluster?._id || selectedOrderObj?.cluster || "";
+                            const eligibleArtisans = orderClusterId
+                                ? refArtisans.filter((a) => String(a.cluster?._id || a.cluster) === String(orderClusterId))
+                                : refArtisans;
+                            return (
                         <>
-                            <label className="form-field form-full"><span>Corporate order</span><select value={orderId} onChange={(e) => setOrderId(e.target.value)} required disabled={submitting}><option value="">Select an order</option>{refOrders.map((o) => <option key={o._id} value={o._id}>{o.orderNumber} — {o.buyerName}</option>)}</select></label>
+                            <label className="form-field form-full"><span>Corporate order</span><select value={orderId} onChange={(e) => {
+                                const nextOrderId = e.target.value;
+                                setOrderId(nextOrderId);
+                                const nextOrder = refOrders.find((o) => o._id === nextOrderId);
+                                const nextClusterId = nextOrder?.cluster?._id || nextOrder?.cluster || "";
+                                const nextArtisans = nextClusterId
+                                    ? refArtisans.filter((a) => String(a.cluster?._id || a.cluster) === String(nextClusterId))
+                                    : refArtisans;
+                                if (nextArtisans[0]?._id) setArtisanId(nextArtisans[0]._id);
+                            }} required disabled={submitting}><option value="">Select an order</option>{refOrders.map((o) => <option key={o._id} value={o._id}>{o.orderNumber} — {o.buyerName}</option>)}</select></label>
                             <label className="form-field"><span>Product</span><select value={productId} onChange={(e) => setProductId(e.target.value)} required disabled={submitting}><option value="">Select a product</option>{refProducts.map((p) => <option key={p._id} value={p._id}>{p.name}</option>)}</select></label>
-                            <label className="form-field"><span>Artisan</span><select value={artisanId} onChange={(e) => setArtisanId(e.target.value)} required disabled={submitting}><option value="">Select an artisan</option>{refArtisans.map((a) => <option key={a._id} value={a._id}>{a.name}</option>)}</select></label>
+                            <label className="form-field"><span>Artisan</span><select value={artisanId} onChange={(e) => setArtisanId(e.target.value)} required disabled={submitting}><option value="">{eligibleArtisans.length ? "Select an eligible artisan" : "No artisans in order cluster"}</option>{eligibleArtisans.map((a) => <option key={a._id} value={a._id}>{a.name}</option>)}</select></label>
                             <label className="form-field"><span>Quantity</span><input type="number" min="1" value={taskQty} onChange={(e) => setTaskQty(e.target.value)} required disabled={submitting} /></label>
                             <label className="form-field"><span>Piece rate (₹)</span><input type="number" min="0" value={pieceRate} onChange={(e) => setPieceRate(e.target.value)} required disabled={submitting} /></label>
                             <label className="form-field form-full"><span>Due date</span><input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required disabled={submitting} /></label>
                         </>
+                            );
+                        })()
                     ) : isQuality ? (
                         <>
                             <label className="form-field form-full"><span>Product batch</span><select value={batchId} onChange={(e) => setBatchId(e.target.value)} required disabled={submitting}><option value="">Select a batch</option>{refBatches.map((b) => <option key={b._id} value={b._id}>{b.batchNumber}</option>)}</select></label>
