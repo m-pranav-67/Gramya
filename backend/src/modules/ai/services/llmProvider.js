@@ -1,64 +1,84 @@
-/**
- * Modular external LLM provider.
- * Configurable via LLM_API_KEY, LLM_API_URL, LLM_MODEL.
- * Gracefully signals unavailability so the Copilot falls back to rule-based explanations.
- */
-async function generateLLMExplanation({ question, intent, verifiedData }, deps = {}) {
-  const apiKey = deps.apiKey ?? process.env.LLM_API_KEY;
-  const apiUrl =
-    deps.apiUrl ?? process.env.LLM_API_URL ?? 'https://api.openai.com/v1/chat/completions';
-  const model = deps.model ?? process.env.LLM_MODEL ?? 'gpt-4o-mini';
+const { GoogleGenAI } = require('@google/genai');
 
-  if (!apiKey) {
-    return { available: false, reason: 'LLM_API_KEY not configured' };
+const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_TIMEOUT_MS = 20000;
+
+/**
+ * Calls Google Gemini API using the official @google/genai SDK.
+ * Supports multi-turn contents and function/tool declarations.
+ * Never exposes API keys or internal prompts in error messages.
+ */
+async function callGemini({ contents, systemInstruction, functionDeclarations = [] }, deps = {}) {
+  const apiKey = deps.apiKey ?? process.env.GEMINI_API_KEY;
+  const model = deps.model ?? process.env.GEMINI_MODEL ?? DEFAULT_MODEL;
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  if (!apiKey || apiKey === 'your_key_here') {
+    return {
+      available: false,
+      geminiUsed: false,
+      reason: 'GEMINI_API_KEY is not configured.',
+    };
   }
 
-  const systemPrompt =
-    'You are KALAI360 Operations Copilot. Explain the verified ERP data clearly and concisely. NEVER invent Order IDs, quantities, costs, or schedules not present in the provided JSON.';
-
   try {
-    const fetchFn = deps.fetch || fetch;
-    const response = await fetchFn(apiUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
+    const ai = deps.aiClient || new GoogleGenAI({ apiKey });
+
+    const config = {
+      temperature: 0.2,
+      systemInstruction,
+    };
+
+    if (functionDeclarations.length > 0) {
+      config.tools = [{ functionDeclarations }];
+    }
+
+    const timeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error('Gemini API request timed out')), timeoutMs)
+    );
+
+    const response = await Promise.race([
+      ai.models.generateContent({
         model,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          {
-            role: 'user',
-            content: `Question: ${question}\nIntent: ${intent}\nVerified ERP Data: ${JSON.stringify(
-              verifiedData
-            )}`,
-          },
-        ],
-        temperature: 0.2,
+        contents,
+        config,
       }),
-    });
+      timeoutPromise,
+    ]);
 
-    if (response.status === 429) {
-      return { available: false, reason: 'LLM rate limit exceeded' };
+    const functionCalls = response?.functionCalls || [];
+    const text = response?.text || '';
+
+    if (functionCalls.length === 0 && !text) {
+      return {
+        available: false,
+        geminiUsed: false,
+        reason: 'Malformed or empty response from Gemini API.',
+      };
     }
 
-    if (!response.ok) {
-      return { available: false, reason: `LLM HTTP error: ${response.status}` };
-    }
-
-    const json = await response.json();
-    const content = json?.choices?.[0]?.message?.content;
-    if (!content || typeof content !== 'string') {
-      return { available: false, reason: 'Invalid LLM response structure' };
-    }
-
-    return { available: true, text: content.trim(), model };
+    return {
+      available: true,
+      geminiUsed: true,
+      model,
+      text: text.trim(),
+      functionCalls,
+      candidates: response?.candidates || [],
+    };
   } catch (err) {
-    return { available: false, reason: err.message };
+    const msg = err?.message || 'Unknown Gemini API error';
+    const isRateLimit = msg.includes('429') || msg.toLowerCase().includes('quota');
+    return {
+      available: false,
+      geminiUsed: false,
+      reason: isRateLimit
+        ? 'Gemini API rate limit or quota exceeded.'
+        : `Gemini API unavailable: ${msg}`,
+    };
   }
 }
 
 module.exports = {
-  generateLLMExplanation,
+  callGemini,
+  DEFAULT_MODEL,
 };

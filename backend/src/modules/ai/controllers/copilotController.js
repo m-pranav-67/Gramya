@@ -2,7 +2,7 @@ const { queryCopilot } = require('../services/copilotService');
 
 async function handleCopilotQuery(req, res, next) {
   try {
-    const { question, context } = req.body || {};
+    const { question, context, history } = req.body || {};
     if (!question || typeof question !== 'string' || question.trim().length < 3) {
       return res.status(400).json({
         success: false,
@@ -13,6 +13,7 @@ async function handleCopilotQuery(req, res, next) {
     const data = await queryCopilot({
       question: question.trim(),
       context: context || {},
+      history: Array.isArray(history) ? history : [],
       user: req.user,
     });
 

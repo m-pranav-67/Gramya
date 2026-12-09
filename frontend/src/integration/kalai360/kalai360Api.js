@@ -36,10 +36,10 @@ export const kalai360Api = {
     requestJson('/api/optimization/compare-plans', { method: 'POST', body: JSON.stringify(payload) }),
 
   // Prompt 3
-  queryCopilot: (question, context = {}) =>
+  queryCopilot: (question, context = {}, history = []) =>
     requestJson('/api/ai/copilot/query', {
       method: 'POST',
-      body: JSON.stringify({ question, context }),
+      body: JSON.stringify({ question, context, history }),
     }),
   getDelayRisks: () => requestJson('/api/ai/delay-risks', { method: 'GET' }),
   analyzeDelayRisk: (payload) =>

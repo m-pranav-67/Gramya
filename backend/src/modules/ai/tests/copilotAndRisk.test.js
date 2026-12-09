@@ -61,11 +61,72 @@ describe('Prompt 3: Copilot, Delay Risk, Recommendations & E2E Integration', () 
         clusters: mockClusters,
         BOM: { findOne: () => ({ lean: async () => ({ items: mockBom }) }) },
         apiKey: 'fake-key',
-        fetch: async () => ({ ok: false, status: 429 }),
+        aiClient: {
+          models: {
+            generateContent: async () => {
+              throw new Error('429 Too Many Requests');
+            },
+          },
+        },
       }
     );
+    expect(invalidLlmRes.geminiUsed).toBe(false);
     expect(invalidLlmRes.providerUsed).toBe('RULE_BASED_FALLBACK');
     expect(invalidLlmRes.llmFallbackReason).toContain('rate limit');
+  });
+
+  test('Gemini tool-calling loop executes backend tools and grounds final answer', async () => {
+    let callCount = 0;
+    const mockAiClient = {
+      models: {
+        generateContent: async () => {
+          callCount += 1;
+          if (callCount === 1) {
+            return {
+              functionCalls: [{ name: 'getClusterCapacity', args: {} }],
+              text: '',
+            };
+          }
+          return {
+            functionCalls: [],
+            text: 'Madurai Cluster has 120 units/day capacity.',
+          };
+        },
+      },
+    };
+
+    const res = await queryCopilot(
+      { question: 'Which cluster has unused capacity?' },
+      {
+        apiKey: 'valid-test-key',
+        aiClient: mockAiClient,
+        clusters: mockClusters,
+      }
+    );
+
+    expect(res.geminiUsed).toBe(true);
+    expect(res.toolsUsed).toHaveLength(1);
+    expect(res.toolsUsed[0].tool).toBe('getClusterCapacity');
+    expect(res.answer).toContain('Madurai Cluster');
+  });
+
+  test('Gemini tool-calling loop prevents infinite iterations', async () => {
+    const infiniteAiClient = {
+      models: {
+        generateContent: async () => ({
+          functionCalls: [{ name: 'getClusterCapacity', args: {} }],
+          text: '',
+        }),
+      },
+    };
+
+    const res = await queryCopilot(
+      { question: 'Loop test' },
+      { apiKey: 'valid-test-key', aiClient: infiniteAiClient, clusters: mockClusters }
+    );
+
+    expect(res.intent).toBe('GEMINI_AGENT_MAX_ITERATIONS');
+    expect(res.toolsUsed).toHaveLength(5);
   });
 
   test('2 & 3. Copilot handles missing operational data and invalid API questions', async () => {
