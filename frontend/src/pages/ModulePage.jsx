@@ -608,8 +608,33 @@ export default function ModulePage() {
                 ["Stock valuation", formatINR(valuation, true), "On-hand value"],
             ];
         }
+        if (moduleId === "earnings" || moduleId === "payments") {
+            const totalAmt = apiItems.reduce((s, e) => s + (e.amount ?? 0), 0);
+            const pendingAmt = apiItems.filter((e) => e.status === "PENDING_APPROVAL").reduce((s, e) => s + (e.amount ?? 0), 0);
+            const approvedAmt = apiItems.filter((e) => e.status === "APPROVED").reduce((s, e) => s + (e.amount ?? 0), 0);
+            const paidAmt = apiItems.filter((e) => e.status === "PAID").reduce((s, e) => s + (e.amount ?? 0), 0);
+            if (moduleId === "payments") {
+                return [
+                    ["Pending approval", String(apiItems.filter((e) => e.status === "PENDING_APPROVAL").length), "Artisan payouts"],
+                    ["Ready to pay", formatINR(approvedAmt, true), "Approved task earnings"],
+                    ["Paid", formatINR(paidAmt, true), "Synced with MongoDB"],
+                ];
+            }
+            return [
+                ["Total earnings", formatINR(totalAmt, true), `${apiItems.length} records · MongoDB`],
+                ["Awaiting review", formatINR(pendingAmt, true), "Approval required"],
+                ["Paid", formatINR(paidAmt, true), "Completed payouts"],
+            ];
+        }
+        if (isApiModule) {
+            return [
+                ["Records", String(rows.length), "Synced with MongoDB"],
+                ["Filtered", String(rows.length), "Live API dataset"],
+                ["Status", apiLoading ? "Loading" : "Connected", "Backend /api/v1"],
+            ];
+        }
         return metricsFor(moduleId, rows, currentOrders);
-    }, [moduleId, apiItems, rows, currentOrders]);
+    }, [moduleId, isApiModule, apiLoading, apiItems, rows, currentOrders]);
 
     const filteredRows = useMemo(() => {
         const needle = query.trim().toLowerCase();

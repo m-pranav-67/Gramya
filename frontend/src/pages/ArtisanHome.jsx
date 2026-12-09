@@ -1,62 +1,63 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, BadgeCheck, Bell, CalendarCheck, Check, Clock3, HandCoins, Leaf, MapPin, Package, Play, Sprout, X, } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useToast } from "../components/Toast";
+import { v1Api } from "../api/v1Client";
 import { formatINR } from "../data/mockData";
-const initialTasks = [
-    { id: "TSK-0823", title: "Coconut shell diya set", order: "GR-2408 · Aster & Co.", quantity: 36, completed: 14, due: "18 Dec 2026", rate: 125, status: "In progress" },
-    { id: "TSK-0827", title: "Terracotta tea light pair", order: "GR-2408 · Aster & Co.", quantity: 24, completed: 0, due: "19 Dec 2026", rate: 95, status: "Ready to start" },
-];
-function readTasks() {
-    try {
-        const saved = localStorage.getItem("gramya.artisan.tasks");
-        return saved ? JSON.parse(saved) : initialTasks;
-    }
-    catch (error) {
-        console.error("Could not load artisan demo tasks.", error);
-        return initialTasks;
-    }
-}
+
 export default function ArtisanHome() {
-    const [tasks, setTasks] = useState(readTasks);
-    const [attendance, setAttendance] = useState(() => {
-        try {
-            return localStorage.getItem("gramya.artisan.attendance") === "true";
-        }
-        catch (error) {
-            console.error("Could not load artisan demo attendance.", error);
-            return false;
-        }
-    });
+    const [tasks, setTasks] = useState([]);
+    const [earnings, setEarnings] = useState([]);
+    const [attendance, setAttendance] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [selectedTask, setSelectedTask] = useState(null);
     const [completedInput, setCompletedInput] = useState("");
+    const [submitting, setSubmitting] = useState(false);
     const toast = useToast();
+
+    const loadData = useCallback(async () => {
+        setLoading(true);
+        try {
+            const [prodRes, earnRes, attRes] = await Promise.all([
+                v1Api.listProduction({ page: 1, limit: 50 }).catch(() => ({ items: [] })),
+                v1Api.listEarnings({ page: 1, limit: 50 }).catch(() => ({ items: [] })),
+                v1Api.listAttendance({ page: 1, limit: 10 }).catch(() => ({ items: [] })),
+            ]);
+            const mappedTasks = (Array.isArray(prodRes?.items) ? prodRes.items : []).map((t) => ({
+                id: t._id,
+                title: t.product?.name || "Production task",
+                order: t.order?.orderNumber || "—",
+                quantity: t.quantity ?? 0,
+                completed: t.completedQuantity ?? 0,
+                due: t.dueDate ? new Date(t.dueDate).toLocaleDateString("en-IN") : "—",
+                rate: t.pieceRate ?? 0,
+                status: t.status || "ACTIVE",
+            }));
+            setTasks(mappedTasks);
+            setEarnings(Array.isArray(earnRes?.items) ? earnRes.items : []);
+            const today = new Date().toISOString().slice(0, 10);
+            const checkedInToday = (Array.isArray(attRes?.items) ? attRes.items : []).some(
+                (a) => a.date && String(a.date).slice(0, 10) === today && a.status === "PRESENT"
+            );
+            setAttendance(checkedInToday);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        loadData();
+    }, [loadData]);
+
     const completedUnits = tasks.reduce((sum, task) => sum + task.completed, 0);
-    const todayEarnings = tasks.reduce((sum, task) => sum + task.completed * task.rate, 0);
-    const saveTasks = (nextTasks) => {
-        try {
-            localStorage.setItem("gramya.artisan.tasks", JSON.stringify(nextTasks));
-            setTasks(nextTasks);
-        }
-        catch (error) {
-            console.error("Could not save artisan demo tasks.", error);
-            toast("Your update could not be saved in this browser.", "error");
-        }
+    const todayEarnings = earnings.reduce((sum, e) => sum + (e.amount ?? 0), 0);
+
+    const startTask = async (task) => {
+        toast(`${task.title} is ${task.status}. Use "Update progress" to record units.`);
     };
-    const startTask = (task) => {
-        saveTasks(tasks.map((item) => item.id === task.id ? { ...item, status: "In progress" } : item));
-        toast(`${task.title} started.`);
-    };
-    const checkIn = () => {
-        try {
-            localStorage.setItem("gramya.artisan.attendance", "true");
-            setAttendance(true);
-            toast("Attendance marked for today.");
-        }
-        catch (error) {
-            console.error("Could not save artisan demo attendance.", error);
-            toast("Attendance could not be saved in this browser.", "error");
-        }
+
+    const checkIn = async () => {
+        toast("Use the Attendance module to record daily attendance.");
     };
     const submitUnits = () => {
         if (!selectedTask)
