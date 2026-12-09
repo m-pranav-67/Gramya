@@ -1,4 +1,6 @@
 const BOM = require('../../../models/BOM');
+const BillOfMaterials = require('../../../models/BillOfMaterials');
+const Product = require('../../../models/Product');
 const Material = require('../../../models/Material');
 const Inventory = require('../../../models/Inventory');
 const {
@@ -21,12 +23,27 @@ async function calculateBOM({ productId, orderQuantity, materials: overrideMater
 
   if (!bomItems) {
     const bomDoc = await BomModel.findOne({ productId }).lean();
-    if (!bomDoc || !Array.isArray(bomDoc.items) || bomDoc.items.length === 0) {
-      const err = new Error(`No BOM found for productId: ${productId}`);
-      err.statusCode = 404;
-      throw err;
+    if (bomDoc && Array.isArray(bomDoc.items) && bomDoc.items.length > 0) {
+      bomItems = bomDoc.items;
+    } else {
+      const ProductModel = deps.Product || Product;
+      const ErpBomModel = deps.BillOfMaterials || BillOfMaterials;
+      const prod = await ProductModel.findOne({ $or: [{ productId }, { sku: productId }] }).lean();
+      const erpBom = prod ? await ErpBomModel.findOne({ product: prod._id }).lean() : null;
+      if (!erpBom || !Array.isArray(erpBom.items) || erpBom.items.length === 0) {
+        const err = new Error(`No BOM found for productId: ${productId}`);
+        err.statusCode = 404;
+        throw err;
+      }
+      bomItems = erpBom.items.map((item) => ({
+        materialId: item.materialName,
+        materialName: item.materialName,
+        quantityPerUnit: item.quantityPerUnit,
+        unit: item.unit,
+        unitCost: item.unitCost,
+        wastagePercentage: 0,
+      }));
     }
-    bomItems = bomDoc.items;
   }
 
   const materialIds = bomItems.map((item) => item.materialId);
@@ -37,11 +54,13 @@ async function calculateBOM({ productId, orderQuantity, materials: overrideMater
       : MaterialModel.find({ materialId: { $in: materialIds } }).lean(),
     deps.inventoryDocs
       ? Promise.resolve(deps.inventoryDocs)
-      : InventoryModel.find({ materialId: { $in: materialIds } }).lean(),
+      : InventoryModel.find({
+          $or: [{ materialId: { $in: materialIds } }, { materialName: { $in: materialIds } }],
+        }).lean(),
   ]);
 
   const materialMap = new Map(materialDocs.map((m) => [m.materialId, m]));
-  const inventoryMap = new Map(inventoryDocs.map((inv) => [inv.materialId, inv]));
+  const inventoryMap = new Map(inventoryDocs.map((inv) => [inv.materialId || inv.materialName, inv]));
 
   let totalEstimatedMaterialCostPaise = 0;
 

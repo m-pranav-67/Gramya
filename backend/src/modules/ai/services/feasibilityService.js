@@ -33,7 +33,7 @@ async function analyzeOrderFeasibility(
   const [productDoc, artisans, clusters, materialAnalysis] = await Promise.all([
     deps.productDoc
       ? Promise.resolve(deps.productDoc)
-      : ProductModel.findOne({ productId }).lean(),
+      : ProductModel.findOne({ $or: [{ productId }, { sku: productId }] }).lean(),
     deps.artisans
       ? Promise.resolve(deps.artisans)
       : ArtisanModel.find({ isActive: true }).lean(),

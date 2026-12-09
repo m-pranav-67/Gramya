@@ -1,14 +1,24 @@
 const API_BASE = import.meta?.env?.VITE_API_BASE_URL || 'http://localhost:5000';
 
 async function requestJson(path, options = {}) {
+  let token = '';
+  try {
+    token = localStorage.getItem('gramya.token') || '';
+  } catch {
+    token = '';
+  }
+
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(options.headers || {}),
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      'x-user-id': options.userId || 'manager-1',
-      'x-user-role': options.role || 'MANAGER',
-      ...(options.headers || {}),
-    },
     ...options,
+    headers,
   });
 
   const data = await res.json();

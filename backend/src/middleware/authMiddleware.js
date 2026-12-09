@@ -1,33 +1,25 @@
+const jwtAuthenticate = require('./authenticate');
+
+const MANAGER_EQUIVALENTS = new Set(['SUPER_ADMIN', 'CLUSTER_MANAGER', 'PROCUREMENT_MANAGER']);
+
 /**
- * Role-based authentication middleware.
- * Reads user identity from headers (x-user-id, x-user-role) or req.user.
- * In production, this integrates with JWT/session middleware.
+ * Unified JWT authentication middleware for AI & Optimization routes.
+ * Delegates to core JWT `authenticate.js` — never trusts x-user-id / x-user-role headers
+ * and never falls back to a demo user.
  */
 function authenticate(req, res, next) {
-  const userId = req.headers['x-user-id'] || req.user?.userId;
-  const role = (req.headers['x-user-role'] || req.user?.role || '').toUpperCase();
-
-  if (!userId || !role) {
-    // Allow unauthenticated read-only health or fallback if explicitly configured,
-    // otherwise attach default demo viewer or reject when strict auth is enabled.
-    if (process.env.STRICT_AUTH === 'true') {
-      return res.status(401).json({
-        success: false,
-        message: 'Authentication required. Provide x-user-id and x-user-role headers.',
-      });
-    }
-    req.user = { userId: 'demo-manager', role: 'MANAGER' };
-    return next();
-  }
-
-  req.user = { userId, role };
-  return next();
+  return jwtAuthenticate(req, res, next);
 }
 
 function authorizeRoles(...allowedRoles) {
   return (req, res, next) => {
     const role = req.user?.role;
-    if (!role || !allowedRoles.includes(role)) {
+    const isAllowed =
+      role &&
+      (allowedRoles.includes(role) ||
+        (allowedRoles.includes('MANAGER') && MANAGER_EQUIVALENTS.has(role)));
+
+    if (!isAllowed) {
       return res.status(403).json({
         success: false,
         message: `Access denied. Required role: ${allowedRoles.join(' or ')}.`,

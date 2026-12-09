@@ -1,24 +1,77 @@
-import { ArrowRight, Boxes, BriefcaseBusiness, CalendarDays, Check, CircleAlert, Clock3, HandCoins, Leaf, Package, Plus, Sparkles, Users, } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Boxes, BriefcaseBusiness, CalendarDays, Check, CircleAlert, Clock3, HandCoins, Leaf, Package, Plus, RefreshCw, Sparkles, Users, } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, } from "recharts";
 import { Link } from "react-router-dom";
 import ArtisanHome from "./ArtisanHome";
-import { activity, artisans, clusterPerformance, formatINR, formatNumber, materials, orders, totalArtisanEarnings, weeklyProduction, } from "../data/mockData";
+import { v1Api } from "../api/v1Client";
+import { formatINR, formatNumber } from "../data/mockData";
 import { KpiCard, PageHeader, Panel, PanelMoreButton, StatusBadge } from "../components/ui";
-const fulfillment = [
-    { name: "In production", value: 3, color: "#174d3a" },
-    { name: "Quality check", value: 2, color: "#a8b99d" },
-    { name: "Planning", value: 1, color: "#d8cbb1" },
-    { name: "Ready to ship", value: 2, color: "#c77b55" },
-];
 const shortDate = (date) => date.replace(" Dec 2026", " Dec");
 export default function Dashboard({ role }) {
+    const [orders, setOrders] = useState([]);
+    const [artisans, setArtisans] = useState([]);
+    const [clusters, setClusters] = useState([]);
+    const [materials, setMaterials] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    useEffect(() => {
+        if (role === "Artisan" || role === "Corporate Buyer") return;
+        let cancelled = false;
+        (async () => {
+            setLoading(true);
+            setError("");
+            try {
+                const [oRes, aRes, cRes, iRes] = await Promise.all([
+                    v1Api.listOrders({ page: 1, limit: 100 }).catch(() => ({ items: [] })),
+                    v1Api.listArtisans({ page: 1, limit: 100 }).catch(() => ({ items: [] })),
+                    v1Api.listClusters({ page: 1, limit: 100 }).catch(() => ({ items: [] })),
+                    v1Api.listInventory({ page: 1, limit: 100 }).catch(() => ({ items: [] })),
+                ]);
+                if (!cancelled) {
+                    setOrders(Array.isArray(oRes?.items) ? oRes.items : []);
+                    setArtisans(Array.isArray(aRes?.items) ? aRes.items : []);
+                    setClusters(Array.isArray(cRes?.items) ? cRes.items : []);
+                    setMaterials(Array.isArray(iRes?.items) ? iRes.items : []);
+                }
+            } catch (err) {
+                if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load dashboard metrics.");
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        })();
+        return () => { cancelled = true; };
+    }, [role]);
+
+    const fulfillment = useMemo(() => {
+        const counts = {
+            "In production": orders.filter((o) => o.status === "IN_PRODUCTION").length,
+            "Quality check": orders.filter((o) => o.status === "QUALITY_CHECK").length,
+            "Planning": orders.filter((o) => ["SUBMITTED", "PLANNING"].includes(o.status)).length,
+            "Ready to ship": orders.filter((o) => ["READY_TO_SHIP", "FULFILLED"].includes(o.status)).length,
+        };
+        return [
+            { name: "In production", value: counts["In production"], color: "#174d3a" },
+            { name: "Quality check", value: counts["Quality check"], color: "#a8b99d" },
+            { name: "Planning", value: counts["Planning"], color: "#d8cbb1" },
+            { name: "Ready to ship", value: counts["Ready to ship"], color: "#c77b55" },
+        ];
+    }, [orders]);
+
     if (role === "Artisan")
         return <ArtisanHome />;
     if (role === "Corporate Buyer")
         return <BuyerHome />;
-    const atRisk = orders.filter((order) => order.risk === "High").length;
-    const lowMaterials = materials.filter((material) => material.available < material.reorder).length;
+
+    const lowMaterials = materials.filter((m) => (m.onHand ?? 0) <= (m.reorderLevel ?? 0)).length;
     const artisansCount = artisans.length;
+    const activeOrdersCount = orders.filter((o) => !["FULFILLED", "CANCELLED"].includes(o.status)).length;
+    const totalOrderValue = orders.reduce((sum, o) => sum + (o.orderValue ?? 0), 0);
+    const activeClustersCount = clusters.filter((c) => c.isActive !== false).length;
+    const totalArtisanEarnings = 0;
+    const weeklyProduction = [];
+    const activity = [];
+    const clusterPerformance = clusters.map((c) => ({ name: c.name, units: 0, capacity: 0 }));
     return (<div className="page dashboard-page">
       <PageHeader eyebrow="Tuesday, 8 December 2026" title="Good morning, Dharsan" description="Here’s the pulse of your artisan network today." actions={<>
             <span className="button button-secondary" aria-label="Dashboard date range: this week">
@@ -30,13 +83,11 @@ export default function Dashboard({ role }) {
           </>}/>
 
       <div className="dashboard-kpis">
-        <KpiCard label="Active orders" value={String(orders.length)} change="2 this week" icon={<BriefcaseBusiness size={17}/>} tone="green"/>
-        <KpiCard label="Units in production" value="8,420" change="12.8% vs last week" icon={<Package size={17}/>} tone="sand" note="across 3 clusters"/>
-        <KpiCard label="Artisan workforce" value={String(artisansCount)} change="2 joined this month" icon={<Users size={17}/>} tone="sage"/>
-        <KpiCard label="On-time completion" value="94.2%" change="3.1% vs last month" icon={<Check size={17}/>} tone="green"/>
-        <KpiCard label="Orders at risk" value={String(atRisk).padStart(2, "0")} trend="down" change="Needs attention" icon={<CircleAlert size={17}/>} tone="terracotta"/>
-        <KpiCard label="Pending procurement" value={String(lowMaterials).padStart(2, "0")} trend="down" change="1 approval pending" icon={<Boxes size={17}/>} tone="sand"/>
-        <KpiCard label="Artisan earnings" value={formatINR(totalArtisanEarnings, true)} change="8.4% this month" icon={<HandCoins size={17}/>} tone="sage"/>
+        <KpiCard label="Active orders" value={loading ? "…" : String(activeOrdersCount)} change={`${orders.length} total`} icon={<BriefcaseBusiness size={17}/>} tone="green"/>
+        <KpiCard label="Order pipeline" value={loading ? "…" : formatINR(totalOrderValue, true)} change="MongoDB Atlas" icon={<Package size={17}/>} tone="sand" note={`across ${activeClustersCount} clusters`}/>
+        <KpiCard label="Artisan workforce" value={loading ? "…" : String(artisansCount)} change="Active directory" icon={<Users size={17}/>} tone="sage"/>
+        <KpiCard label="Active clusters" value={loading ? "…" : String(activeClustersCount)} change="Operational collectives" icon={<Check size={17}/>} tone="green"/>
+        <KpiCard label="Low-stock materials" value={loading ? "…" : String(lowMaterials).padStart(2, "0")} trend="down" change="Needs review" icon={<Boxes size={17}/>} tone="sand"/>
       </div>
 
       <div className="dashboard-main-grid">

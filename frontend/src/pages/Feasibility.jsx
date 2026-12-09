@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Check, ChevronDown, CircleAlert, Clock3, Download, Gauge, Package, Play, RotateCcw, ShieldCheck, Sparkles, Users, Wallet, } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowRight, Check, ChevronDown, CircleAlert, Clock3, Download, Gauge, Package, Play, RefreshCw, RotateCcw, ShieldCheck, Sparkles, Users, Wallet, } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, } from "recharts";
 import { Link, useNavigate } from "react-router-dom";
 import { PageHeader, Panel, StatusBadge } from "../components/ui";
 import { useToast } from "../components/Toast";
-import { flagshipRequirements, formatINR, materials, readStoredOrders, saveOrders } from "../data/mockData";
+import { v1Api } from "../api/v1Client";
+import { kalai360Api } from "../integration/kalai360/kalai360Api";
+import { flagshipRequirements, formatINR, materials } from "../data/mockData";
 const analysisSteps = [
     "Order requirements",
     "Bill of materials",
@@ -32,14 +34,54 @@ const costData = [
     { name: "Fulfilment", value: 61000, color: "#c77b55" },
 ];
 export default function FeasibilityPage() {
-    const [selectedOrderId, setSelectedOrderId] = useState("GR-2408");
+    const [selectedOrderId, setSelectedOrderId] = useState("");
     const [selectedPlan, setSelectedPlan] = useState("balanced");
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [step, setStep] = useState(analysisSteps.length);
-    const [orders, setOrders] = useState(readStoredOrders);
+    const [orders, setOrders] = useState([]);
+    const [ordersLoading, setOrdersLoading] = useState(true);
+    const [ordersError, setOrdersError] = useState("");
+    const [aiFeasibility, setAiFeasibility] = useState(null);
     const [showOrderSelect, setShowOrderSelect] = useState(false);
     const navigate = useNavigate();
     const toast = useToast();
+
+    const loadOrders = useCallback(async () => {
+        setOrdersLoading(true);
+        setOrdersError("");
+        try {
+            const data = await v1Api.listOrders({ page: 1, limit: 50 });
+            const items = (Array.isArray(data?.items) ? data.items : []).map((o) => {
+                const lineItems = Array.isArray(o.lineItems) ? o.lineItems : [];
+                const qty = lineItems.reduce((s, l) => s + (l.quantity || 0), 0) || o.quantity || 100;
+                return {
+                    id: o.orderNumber || o._id,
+                    _id: o._id,
+                    productId: lineItems[0]?.product?.productId || lineItems[0]?.product?.sku || lineItems[0]?.product?._id || "",
+                    buyer: o.buyerName || "Corporate Buyer",
+                    title: lineItems.map((l) => l.product?.name).filter(Boolean).join(", ") || o.notes || "Corporate order",
+                    quantity: qty,
+                    value: o.orderValue ?? 0,
+                    unitPrice: qty > 0 ? Math.round((o.orderValue ?? 0) / qty) : 1200,
+                    due: o.dueDate || "2026-12-30",
+                    status: o.status || "SUBMITTED",
+                };
+            });
+            setOrders(items);
+            if (items.length > 0 && !selectedOrderId) {
+                setSelectedOrderId(items[0].id);
+            }
+        } catch (err) {
+            setOrdersError(err instanceof Error ? err.message : "Failed to load orders.");
+        } finally {
+            setOrdersLoading(false);
+        }
+    }, [selectedOrderId]);
+
+    useEffect(() => {
+        loadOrders();
+    }, [loadOrders]);
+
     const selectedOrder = orders.find((order) => order.id === selectedOrderId) ?? orders[0];
     const plan = plans[selectedPlan];
     const quantityScale = (selectedOrder?.quantity ?? 1000) / 1000;

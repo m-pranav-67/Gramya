@@ -83,6 +83,7 @@ export default function OrdersPage({ buyerOnly = false }) {
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [approving, setApproving] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm({
@@ -557,7 +558,31 @@ export default function OrdersPage({ buyerOnly = false }) {
               <span>Next step: review feasibility and confirm artisan-cluster allocation.</span>
             </div>
             <div className="modal-actions">
-              <button className="button button-secondary" onClick={() => setSelectedOrder(null)}>Close</button>
+              <button className="button button-secondary" onClick={() => setSelectedOrder(null)} disabled={approving}>Close</button>
+              {!buyerOnly && ["SUBMITTED", "PLANNING"].includes(selectedOrder.status) && (
+                <button
+                  className="button button-secondary"
+                  disabled={approving}
+                  onClick={async () => {
+                    if (approving) return;
+                    setApproving(true);
+                    try {
+                      const clusterData = await v1Api.listClusters({ page: 1, limit: 1 }).catch(() => null);
+                      const fallbackCluster = clusterData?.items?.[0]?._id;
+                      await v1Api.approveOrderAllocation(selectedOrder._id, fallbackCluster ? { cluster: fallbackCluster } : {});
+                      toast(`Allocation approved for ${selectedOrder.id}.`);
+                      setSelectedOrder(null);
+                      await loadOrders();
+                    } catch (err) {
+                      toast(err instanceof Error ? err.message : "Could not approve allocation.", "error");
+                    } finally {
+                      setApproving(false);
+                    }
+                  }}
+                >
+                  {approving ? "Approving..." : "Approve allocation"}
+                </button>
+              )}
               <button className="button button-primary" onClick={() => { setSelectedOrder(null); navigate("/feasibility"); }}>
                 Open feasibility <ArrowUpRight size={15} />
               </button>

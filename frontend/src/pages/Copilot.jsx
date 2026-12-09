@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowRight, ArrowUp, CircleAlert, ClipboardCheck, FileText, Leaf, Package, Plus, Sparkles, Users, Wallet, X, } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { PageHeader } from "../components/ui";
-import { activity, artisans, clusterPerformance, formatINR, materials, orders } from "../data/mockData";
+import { kalai360Api } from "../integration/kalai360/kalai360Api";
 const suggestedQuestions = [
     "Which orders are at risk?",
     "What materials need procurement?",
@@ -63,18 +63,38 @@ export default function CopilotPage() {
     const [question, setQuestion] = useState("");
     const [messages, setMessages] = useState([]);
     const [sending, setSending] = useState(false);
-    const ask = (text) => {
-        if (!text.trim() || sending)
-            return;
-        const userMessage = { id: Date.now(), role: "user", text: text.trim() };
+    const ask = async (text) => {
+        const clean = text.trim();
+        if (!clean || sending) return;
+        const userMessage = { id: Date.now(), role: "user", text: clean };
         setMessages((current) => [...current, userMessage]);
         setQuestion("");
         setSending(true);
-        window.setTimeout(() => {
-            const answer = answerQuestion(text);
-            setMessages((current) => [...current, { id: Date.now() + 1, role: "assistant", ...answer }]);
+        try {
+            const history = messages.map((m) => ({ role: m.role, text: m.text }));
+            const result = await kalai360Api.queryCopilot(clean, {}, history);
+            setMessages((current) => [
+                ...current,
+                {
+                    id: Date.now() + 1,
+                    role: "assistant",
+                    text: result?.answer || "No response received from KALAI360 Copilot.",
+                    source: result?.provider ? `KALAI360 · ${result.provider}` : "KALAI360 AI Copilot",
+                },
+            ]);
+        } catch (err) {
+            setMessages((current) => [
+                ...current,
+                {
+                    id: Date.now() + 1,
+                    role: "assistant",
+                    text: err instanceof Error ? err.message : "Unable to reach KALAI360 Copilot.",
+                    source: "Error",
+                },
+            ]);
+        } finally {
             setSending(false);
-        }, 500);
+        }
     };
     const submit = (event) => {
         event.preventDefault();

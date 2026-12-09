@@ -137,7 +137,7 @@ describe('Prompt 3: Copilot, Delay Risk, Recommendations & E2E Integration', () 
     expect(emptyRes.answer).toContain('No corporate orders found');
 
     const badReq = await request(app).post('/api/ai/copilot/query').send({ question: 'hi' });
-    expect(badReq.statusCode).toBe(400);
+    expect(badReq.statusCode).toBe(401);
   });
 
   test('4, 5 & 6. Delay Risk Engine classifies HIGH, MEDIUM, and LOW risk', async () => {
@@ -162,7 +162,7 @@ describe('Prompt 3: Copilot, Delay Risk, Recommendations & E2E Integration', () 
       .set('x-user-role', 'ARTISAN')
       .send({ decision: 'APPROVED' });
 
-    expect(res.statusCode).toBe(403);
+    expect(res.statusCode).toBe(401);
     expect(res.body.success).toBe(false);
   });
 
