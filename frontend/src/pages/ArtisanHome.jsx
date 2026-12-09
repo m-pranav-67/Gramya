@@ -59,8 +59,8 @@ export default function ArtisanHome() {
     const checkIn = async () => {
         toast("Use the Attendance module to record daily attendance.");
     };
-    const submitUnits = () => {
-        if (!selectedTask)
+    const submitUnits = async () => {
+        if (!selectedTask || submitting)
             return;
         const units = Number(completedInput);
         const remaining = selectedTask.quantity - selectedTask.completed;
@@ -68,13 +68,18 @@ export default function ArtisanHome() {
             toast(`Enter a whole number between 1 and ${remaining}.`, "error");
             return;
         }
-        const nextTasks = tasks.map((item) => item.id === selectedTask.id
-            ? { ...item, completed: item.completed + units, status: item.completed + units >= item.quantity ? "Completed" : "In progress" }
-            : item);
-        saveTasks(nextTasks);
-        setSelectedTask(null);
-        setCompletedInput("");
-        toast(`${units} completed units recorded. Your earnings estimate is updated.`);
+        setSubmitting(true);
+        try {
+            await v1Api.recordProductionProgress(selectedTask.id, { units });
+            setSelectedTask(null);
+            setCompletedInput("");
+            toast(`${units} completed units recorded.`);
+            await loadData();
+        } catch (err) {
+            toast(err instanceof Error ? err.message : "Could not record progress.", "error");
+        } finally {
+            setSubmitting(false);
+        }
     };
     return (<div className="artisan-app">
       <header className="artisan-mobile-header"><span className="artisan-brand"><Sprout size={19}/> gramya</span><button aria-label="Notifications" className="icon-button" onClick={() => toast("You are all caught up on notifications.")}><Bell size={18}/></button></header>
@@ -91,7 +96,7 @@ export default function ArtisanHome() {
         <div className="artisan-task-list">{tasks.map((task) => <article className={`artisan-task-card ${task.status === "Completed" ? "artisan-task-complete" : ""}`} key={task.id}>
           <div className="artisan-task-image"><Package size={25}/><span>{task.status === "Completed" ? <BadgeCheck size={15}/> : null}</span></div>
           <div className="artisan-task-info"><div className="artisan-task-meta"><span>{task.id}</span><span className={`artisan-task-status task-status-${task.status.toLowerCase().replaceAll(" ", "-")}`}>{task.status}</span></div><h3>{task.title}</h3><p>{task.order}</p><div className="artisan-task-facts"><span><Package size={12}/> {task.completed} / {task.quantity} units</span><span><Clock3 size={12}/> Due {task.due.replace(" 2026", "")}</span></div><div className="artisan-task-progress"><span style={{ width: `${Math.min(100, task.completed / task.quantity * 100)}%` }}/></div><div className="artisan-task-bottom"><span>{formatINR(task.rate)} <small>per unit</small></span><strong>{formatINR(task.rate * task.completed)} <small>earned</small></strong></div>
-            {task.status === "Ready to start" ? <button className="artisan-task-button" onClick={() => startTask(task)}><Play size={14} fill="currentColor"/> Start task</button> : task.status === "Completed" ? <button className="artisan-task-button artisan-task-button-done" onClick={() => toast("This task is complete and ready for quality inspection.")}><BadgeCheck size={15}/> Completed</button> : <button className="artisan-task-button" onClick={() => { setSelectedTask(task); setCompletedInput(""); }}><Check size={15}/> Update progress <ArrowRight size={14}/></button>}
+            {task.status === "COMPLETED" ? <button className="artisan-task-button artisan-task-button-done" onClick={() => toast("This task is complete and ready for quality inspection.")}><BadgeCheck size={15}/> Completed</button> : <button className="artisan-task-button" onClick={() => { setSelectedTask(task); setCompletedInput(""); }}><Check size={15}/> Update progress <ArrowRight size={14}/></button>}
           </div>
         </article>)}</div>
 

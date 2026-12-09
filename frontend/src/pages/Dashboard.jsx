@@ -208,10 +208,36 @@ export default function Dashboard({ role }) {
     </div>);
 }
 function BuyerHome() {
-    const buyerOrders = orders.filter((order) => order.buyer === "Aster & Co.");
+    const [buyerOrders, setBuyerOrders] = useState([]);
+
+    useEffect(() => {
+        let cancelled = false;
+        v1Api.listOrders({ page: 1, limit: 100 })
+            .then((data) => {
+                if (cancelled) return;
+                const items = (Array.isArray(data?.items) ? data.items : []).map((o) => {
+                    const lineItems = Array.isArray(o.lineItems) ? o.lineItems : [];
+                    const qty = lineItems.reduce((s, l) => s + (l.quantity || 0), 0) || o.quantity || 0;
+                    return {
+                        id: o.orderNumber || o._id,
+                        title: lineItems.map((l) => l.product?.name).filter(Boolean).join(", ") || o.notes || "Corporate order",
+                        quantity: qty,
+                        due: o.dueDate ? new Date(o.dueDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—",
+                        status: o.status || "SUBMITTED",
+                        progress: o.status === "FULFILLED" ? 100 : o.status === "READY_TO_SHIP" ? 90 : o.status === "IN_PRODUCTION" ? 50 : 10,
+                    };
+                });
+                setBuyerOrders(items);
+            })
+            .catch(() => {
+                if (!cancelled) setBuyerOrders([]);
+            });
+        return () => { cancelled = true; };
+    }, []);
+
     const committedUnits = buyerOrders.reduce((total, order) => total + order.quantity, 0);
     return (<div className="page buyer-home-page">
-      <PageHeader eyebrow="Corporate buyer workspace" title="Welcome, Aster & Co." description="A clear view of your artisan-made orders and the people behind them." actions={<Link className="button button-primary" to="/hamper-builder"><Plus size={16}/> Build a hamper</Link>}/>
+      <PageHeader eyebrow="Corporate buyer workspace" title="Welcome back" description="A clear view of your artisan-made orders and the people behind them." actions={<Link className="button button-primary" to="/hamper-builder"><Plus size={16}/> Build a hamper</Link>}/>
       <div className="module-metrics buyer-metrics">
         <article className="module-metric-card"><span className="module-metric-icon"><BriefcaseBusiness size={16}/></span><span className="module-metric-content"><small>Your active orders</small><strong>{buyerOrders.length}</strong><em>Across the current programme</em></span></article>
         <article className="module-metric-card"><span className="module-metric-icon module-metric-icon-1"><Package size={16}/></span><span className="module-metric-content"><small>Committed units</small><strong>{formatNumber(committedUnits)}</strong><em>Custom artisan-made gifts</em></span></article>
