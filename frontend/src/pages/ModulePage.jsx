@@ -1275,7 +1275,7 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                         <button type="button" className="button button-secondary" onClick={onClose} disabled={submitting}>Cancel</button>
                         {isProcurement && editingItem?._id ? (
                             <>
-                                {editingItem.status === "PENDING" && (
+                                {(editingItem.status === "PENDING" || editingItem.status === "PENDING_APPROVAL") && (
                                     <>
                                         <button type="button" className="button button-secondary" disabled={submitting} onClick={() => onSave({ _action: "reject" })}>Reject</button>
                                         <button type="button" className="button button-primary" disabled={submitting} onClick={() => onSave({ _action: "approve" })}><Check size={16} /> Approve</button>
