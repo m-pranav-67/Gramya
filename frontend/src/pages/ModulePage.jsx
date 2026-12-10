@@ -910,9 +910,9 @@ export default function ModulePage() {
                                 toast("Attendance recorded successfully.");
                             }
                         } else if (moduleId === "dispatch") {
-                            if (payload?._action === "mark-delivered") {
-                                await v1Api.updateDispatchStatus(editingItem._id, { status: "DELIVERED" });
-                                toast("Dispatch marked as delivered.");
+                            if (payload?._action === "transition-status" && payload?.status) {
+                                await v1Api.updateDispatchStatus(editingItem._id, { status: payload.status });
+                                toast(`Dispatch marked as ${payload.status.toLowerCase()}.`);
                             } else {
                                 await v1Api.createDispatch(payload);
                                 toast("Dispatch created successfully.");
@@ -1348,8 +1348,14 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                             </>
                         ) : isDispatch && editingItem?._id ? (
                             <>
-                                {editingItem.status !== "DELIVERED" && (
-                                    <button type="button" className="button button-primary" disabled={submitting} onClick={() => onSave({ _action: "mark-delivered" })}><Check size={16} /> Mark delivered</button>
+                                {editingItem.status === "READY" && (
+                                    <button type="button" className="button button-primary" disabled={submitting} onClick={() => onSave({ _action: "transition-status", status: "PACKED" })}><Check size={16} /> Mark packed</button>
+                                )}
+                                {editingItem.status === "PACKED" && (
+                                    <button type="button" className="button button-primary" disabled={submitting} onClick={() => onSave({ _action: "transition-status", status: "SHIPPED" })}><Check size={16} /> Mark shipped</button>
+                                )}
+                                {editingItem.status === "SHIPPED" && (
+                                    <button type="button" className="button button-primary" disabled={submitting} onClick={() => onSave({ _action: "transition-status", status: "DELIVERED" })}><Check size={16} /> Mark delivered</button>
                                 )}
                             </>
                         ) : isUsers ? (
