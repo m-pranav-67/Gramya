@@ -981,6 +981,7 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
     const isDispatch = moduleId === "dispatch";
     const isUsers = moduleId === "users";
     const isBom = moduleId === "bom";
+    const isBatches = moduleId === "batches";
     const isEarningsOrPayments = moduleId === "earnings" || moduleId === "payments";
     const [sku, setSku] = useState(editingItem?.sku || "");
     const [name, setName] = useState(editingItem?.name || "");
@@ -1137,7 +1138,7 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
         }
     };
 
-    const label = isProduct ? "product" : isBom ? "BOM" : isCluster ? "cluster" : isInventory ? "material" : isProcurement ? "purchase request" : isProduction ? "production task" : isQuality ? "quality inspection" : isAttendance ? "attendance" : isDispatch ? "dispatch" : isUsers ? "user" : isEarningsOrPayments ? (moduleId === "payments" ? "payment" : "earning") : "artisan";
+    const label = isProduct ? "product" : isBom ? "BOM" : isCluster ? "cluster" : isInventory ? "material" : isProcurement ? "purchase request" : isProduction ? "production task" : isQuality ? "quality inspection" : isAttendance ? "attendance" : isDispatch ? "dispatch" : isUsers ? "user" : isBatches ? "production batch" : isEarningsOrPayments ? (moduleId === "payments" ? "payment" : "earning") : "artisan";
 
     return (
         <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -1145,7 +1146,7 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                 <div className="modal-heading">
                     <div>
                         <span className="eyebrow">{isProduct || isInventory ? "SUPPLY CHAIN" : isEarningsOrPayments ? "FINANCE" : "OPERATIONS"} · {label.toUpperCase()}</span>
-                        <h2>{isEarningsOrPayments ? `${label.charAt(0).toUpperCase() + label.slice(1)} details` : editingItem ? `Edit ${label}` : `Add ${label}`}</h2>
+                        <h2>{isEarningsOrPayments || isBatches ? `${label.charAt(0).toUpperCase() + label.slice(1)} details` : editingItem ? `Edit ${label}` : `Add ${label}`}</h2>
                     </div>
                     <button className="icon-button" aria-label="Close dialog" onClick={onClose} disabled={submitting}><X size={18} /></button>
                 </div>
@@ -1256,6 +1257,14 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                             <label className="form-field"><span>Qty per unit</span><input type="number" min="0.0001" step="any" value={procQty} onChange={(e) => setProcQty(e.target.value)} required disabled={submitting} /></label>
                             <label className="form-field"><span>Unit cost (₹)</span><input type="number" min="0" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} required disabled={submitting} /></label>
                         </>
+                    ) : isBatches ? (
+                        <>
+                            <label className="form-field"><span>Batch number</span><input value={editingItem?.batchNumber || editingItem?._id?.slice(-6) || "—"} readOnly disabled /></label>
+                            <label className="form-field"><span>Order</span><input value={editingItem?.order?.orderNumber || "—"} readOnly disabled /></label>
+                            <label className="form-field form-full"><span>Product</span><input value={editingItem?.product?.name || "—"} readOnly disabled /></label>
+                            <label className="form-field"><span>Quantity</span><input value={editingItem?.quantity ?? 0} readOnly disabled /></label>
+                            <label className="form-field"><span>Status</span><input value={editingItem?.status || "CREATED"} readOnly disabled /></label>
+                        </>
                     ) : isEarningsOrPayments ? (
                         <>
                             <label className="form-field form-full"><span>Artisan</span><input value={editingItem?.artisan?.name || "—"} readOnly disabled /></label>
@@ -1339,6 +1348,14 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                             <label className="form-field"><span>Unit</span><input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="e.g. pieces, kg" required disabled={submitting} /></label>
                             <label className="form-field"><span>Qty per unit</span><input type="number" min="0.0001" step="any" value={procQty} onChange={(e) => setProcQty(e.target.value)} required disabled={submitting} /></label>
                             <label className="form-field"><span>Unit cost (₹)</span><input type="number" min="0" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} required disabled={submitting} /></label>
+                        </>
+                    ) : isBatches ? (
+                        <>
+                            <label className="form-field"><span>Batch number</span><input value={editingItem?.batchNumber || editingItem?._id?.slice(-6) || "—"} readOnly disabled /></label>
+                            <label className="form-field"><span>Order</span><input value={editingItem?.order?.orderNumber || "—"} readOnly disabled /></label>
+                            <label className="form-field form-full"><span>Product</span><input value={editingItem?.product?.name || "—"} readOnly disabled /></label>
+                            <label className="form-field"><span>Quantity</span><input value={editingItem?.quantity ?? 0} readOnly disabled /></label>
+                            <label className="form-field"><span>Status</span><input value={editingItem?.status || "CREATED"} readOnly disabled /></label>
                         </>
                     ) : isEarningsOrPayments ? (
                         <>
