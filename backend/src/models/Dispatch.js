@@ -7,6 +7,8 @@ const schema = new mongoose.Schema({
   cluster: { type: mongoose.Schema.Types.ObjectId, ref: "Cluster", required: true, index: true },
   status: { type: String, enum: ["READY", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED"], default: "READY" },
   trackingReference: { type: String, trim: true, maxlength: 120 },
+  carrier: { type: String, trim: true, maxlength: 120 },
+  trackingNumber: { type: String, trim: true, maxlength: 120 },
   dispatchedAt: { type: Date },
   deliveredAt: { type: Date },
   updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },

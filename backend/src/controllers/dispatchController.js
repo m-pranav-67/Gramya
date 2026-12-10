@@ -35,7 +35,7 @@ const listDispatches = asyncHandler(async (req, res) => {
 });
 
 const createDispatch = asyncHandler(async (req, res) => {
-  const { dispatchNumber, order: orderId, batches, trackingReference } = req.body || {};
+  const { dispatchNumber, order: orderId, batches, trackingReference, carrier, trackingNumber } = req.body || {};
   if (!dispatchNumber || !orderId || !Array.isArray(batches) || !batches.length
       || new Set(batches.map(String)).size !== batches.length) {
     throw new AppError("dispatchNumber, order, and unique batch IDs are required.", 400);
@@ -57,7 +57,9 @@ const createDispatch = asyncHandler(async (req, res) => {
     order: order._id,
     batches: approvedBatches.map((batch) => batch._id),
     cluster: order.cluster,
-    trackingReference,
+    carrier,
+    trackingNumber,
+    trackingReference: trackingReference || trackingNumber,
     updatedBy: req.user._id,
   });
   res.status(201).json({ success: true, message: "Dispatch created.", data: { dispatch } });

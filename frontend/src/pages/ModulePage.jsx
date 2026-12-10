@@ -568,7 +568,7 @@ export default function ModulePage() {
                     ? d.batches.map((b) => b?.batchNumber || b).join(", ")
                     : d.batch?.batchNumber || "—",
                 Carrier: d.carrier || "—",
-                "Tracking ref": d.trackingNumber || "—",
+                "Tracking ref": d.trackingNumber || d.trackingReference || "—",
                 Status: d.status || "DISPATCHED",
             }));
         }
@@ -665,7 +665,7 @@ export default function ModulePage() {
         if (isApiModule || moduleId === "users") {
             setEditingItem(null);
             if (moduleId === "users" && clusters.length === 0) {
-                v1Api.listClusters({ page: 1, limit: 100 }).then((d) => setClusters(Array.isArray(d?.items) ? d.items : [])).catch(() => {});
+                v1Api.listClusters({ page: 1, limit: 100 }).then((d) => setClusters(Array.isArray(d?.items) ? d.items : [])).catch(() => { });
             }
             setModalOpen(true);
             return;
@@ -758,188 +758,188 @@ export default function ModulePage() {
         : (CREATE_ROLES[moduleId] || []).includes(currentRole);
 
     return (<div className="page module-page">
-      <PageHeader eyebrow={`${module.category} · Operations workspace`} title={module.title} description={module.description} actions={<><button className="button button-secondary" onClick={exportRows}><Download size={15}/> Export</button>{canCreate && <button className="button button-primary" onClick={mainAction}>{moduleId === "payments" ? <Check size={16}/> : ["inventory", "capacity", "earnings", "sustainability", "audit", "roles"].includes(moduleId) ? <Download size={15}/> : <Plus size={16}/>}{module.action}</button>}</>}/>
-      {moduleId === "production-planning" && <PlanningBanner />}
-      {moduleId === "impact" && <PassportPreview />}
-      {moduleId === "settings" && <SettingsControls onSave={(preferences) => {
-                try {
-                    localStorage.setItem("gramya.settings", JSON.stringify(preferences));
-                    toast("Workspace settings saved in this browser.");
-                }
-                catch (error) {
-                    console.error("Could not save workspace settings.", error);
-                    toast("Workspace settings could not be saved in this browser.", "error");
-                }
-            }}/>}
-      {moduleId === "quality" && <div className="human-inspection-note"><ClipboardCheck size={16}/><span><strong>Human-led quality</strong> · Image checks can support an inspector, but never approve products automatically.</span><button onClick={mainAction}>Record inspection</button></div>}
-      {moduleId === "procurement" && <div className="module-info-banner"><Boxes size={16}/><span>Suggested quantities are derived from the demonstration bill of materials. Purchase requests require authorised approval before supplier orders are created.</span></div>}
-      <div className="module-metrics">{metrics.map(([label, value, note], index) => <article className="module-metric-card" key={label}><span className={`module-metric-icon module-metric-icon-${index}`}><ModuleMetricIcon index={index}/></span><span className="module-metric-content"><small>{label}</small><strong>{value}</strong><em>{note}</em></span></article>)}</div>
-      <Panel title={moduleId === "inventory" ? "Material stock" : moduleId === "artisans" ? "Artisan directory" : moduleId === "procurement" ? "Suggested purchase requests" : `${module.title} records`} subtitle={isApiModule ? `${filteredRows.length} records · MongoDB Atlas` : `${filteredRows.length} records · synthetic demo data`} className="module-records-panel">
-        <div className="module-table-toolbar"><label className="table-search"><Search size={15}/><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder={`Search ${module.title.toLowerCase()}...`}/></label><span>{isApiModule ? <button className="icon-button" aria-label="Refresh" onClick={loadApiModule} disabled={apiLoading}><RefreshCw size={14}/></button> : <><Users size={14}/> Updated 2 minutes ago</>}</span></div>
-        <div className="table-scroll"><table className="data-table module-table"><thead><tr>{keys.map((key) => <th key={key}>{key.toUpperCase()} <button className="sort-button" aria-label={`Sort by ${key}`} onClick={() => { setSortKey(key); setAscending(sortKey === key ? !ascending : true); }}><ArrowUpDown size={12}/></button></th>)}<th /></tr></thead><tbody>
-          {isApiModule && apiLoading && <tr><td colSpan={Math.max(1, keys.length + 1)}><div className="empty-state"><RefreshCw size={20}/><strong>Loading {module.title.toLowerCase()}...</strong><span>Fetching records from the backend.</span></div></td></tr>}
-          {isApiModule && !apiLoading && apiError && <tr><td colSpan={Math.max(1, keys.length + 1)}><div className="empty-state"><Search size={20}/><strong>Could not load {module.title.toLowerCase()}</strong><span>{apiError}</span><button className="button button-secondary button-small" onClick={loadApiModule}><RefreshCw size={14}/> Retry</button></div></td></tr>}
-          {(!isApiModule || (!apiLoading && !apiError)) && visibleRows.map((row, rowIndex) => <tr key={`${String(row[keys[0]])}-${rowIndex}`}>{keys.map((key, index) => { const value = String(row[key]); const statusLike = key.toLowerCase().includes("status") || statusNames.has(value); return <td key={key}>{statusLike ? <StatusBadge status={value}/> : index === 0 ? <strong className="module-primary-cell">{value}</strong> : value}</td>; })}<td><button className="icon-button row-view" aria-label={`Open ${String(row[keys[0]])}`} onClick={() => { if (isApiModule && row._raw) { setEditingItem(row._raw); setModalOpen(true); } else { toast(`${String(row[keys[0]])} selected for review.`); } }}><ArrowRight size={15}/></button></td></tr>)}
-          {(!isApiModule || (!apiLoading && !apiError)) && visibleRows.length === 0 && <tr><td colSpan={Math.max(1, keys.length + 1)}><div className="empty-state"><Search size={20}/><strong>No records found</strong><span>Try a different search term.</span></div></td></tr>}
-        </tbody></table></div>
-        <div className="table-pagination"><span>Showing <strong>{filteredRows.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredRows.length)}</strong> of <strong>{filteredRows.length}</strong> records</span><div className="pagination-controls"><button className="button button-small button-secondary" disabled={page === 1} onClick={() => setPage(page - 1)}><ArrowLeftIcon /> Previous</button><span className="module-page-number">{page} / {pages}</span><button className="button button-small button-secondary" disabled={page === pages} onClick={() => setPage(page + 1)}>Next <ArrowRight size={14}/></button></div></div>
-      </Panel>
-      {(inspectionRecorded || attendanceMarked || paymentApproved) && <div className="module-action-success"><Check size={15}/> {inspectionRecorded ? "Human inspection result saved locally." : attendanceMarked ? "Attendance record saved locally." : "Payout approval saved locally. No funds were transferred."}</div>}
-      <div className="module-related-links"><span>RELATED WORKFLOWS</span><Link to="/orders">Corporate orders <ArrowRight size={13}/></Link><Link to="/feasibility">Order feasibility <ArrowRight size={13}/></Link><Link to="/copilot">GRAMYA Intelligence <ArrowRight size={13}/></Link></div>
-      {(isApiModule || moduleId === "users") && modalOpen && (
-        <ResourceModal
-          moduleId={moduleId}
-          editingItem={editingItem}
-          clusters={clusters}
-          refOrders={refOrders}
-          refProducts={refProducts}
-          refArtisans={refArtisans}
-          refBatches={refBatches}
-          submitting={submitting}
-          onClose={() => { if (!submitting) { setModalOpen(false); setEditingItem(null); } }}
-          onSave={async (payload) => {
-            if (submitting) return;
-            setSubmitting(true);
+        <PageHeader eyebrow={`${module.category} · Operations workspace`} title={module.title} description={module.description} actions={<><button className="button button-secondary" onClick={exportRows}><Download size={15} /> Export</button>{canCreate && <button className="button button-primary" onClick={mainAction}>{moduleId === "payments" ? <Check size={16} /> : ["inventory", "capacity", "earnings", "sustainability", "audit", "roles"].includes(moduleId) ? <Download size={15} /> : <Plus size={16} />}{module.action}</button>}</>} />
+        {moduleId === "production-planning" && <PlanningBanner />}
+        {moduleId === "impact" && <PassportPreview />}
+        {moduleId === "settings" && <SettingsControls onSave={(preferences) => {
             try {
-              if (moduleId === "products") {
-                if (editingItem?._id) {
-                  await v1Api.updateProduct(editingItem._id, payload);
-                  toast("Product updated successfully.");
-                } else {
-                  await v1Api.createProduct(payload);
-                  toast("Product created successfully.");
-                }
-              } else if (moduleId === "customers" || moduleId === "production-planning") {
-                const data = await v1Api.listOrders({ page: 1, limit: 100 });
-                setApiItems(Array.isArray(data?.items) ? data.items : []);
-            } else if (moduleId === "suppliers") {
-                const data = await v1Api.listInventory({ page: 1, limit: 100 });
-                setApiItems(Array.isArray(data?.items) ? data.items : []);
-            } else if (moduleId === "capacity") {
-                const [clusterData, artisanData] = await Promise.all([
-                    v1Api.listClusters({ page: 1, limit: 100 }),
-                    v1Api.listArtisans({ page: 1, limit: 100 }).catch(() => ({ items: [] })),
-                ]);
-                setApiItems(Array.isArray(clusterData?.items) ? clusterData.items : []);
-                setRefArtisans(Array.isArray(artisanData?.items) ? artisanData.items : []);
-            } else if (moduleId === "artisans") {
-                if (editingItem?._id) {
-                  await v1Api.updateArtisan(editingItem._id, payload);
-                  toast("Artisan updated successfully.");
-                } else {
-                  await v1Api.createArtisan(payload);
-                  toast("Artisan created successfully.");
-                }
-              } else if (moduleId === "clusters") {
-                if (editingItem?._id) {
-                  await v1Api.updateCluster(editingItem._id, payload);
-                  toast("Cluster updated successfully.");
-                } else {
-                  await v1Api.createCluster(payload);
-                  toast("Cluster created successfully.");
-                }
-              } else if (moduleId === "inventory") {
-                if (editingItem?._id) {
-                  await v1Api.updateInventory(editingItem._id, payload);
-                  toast("Inventory updated successfully.");
-                } else {
-                  await v1Api.createInventory(payload);
-                  toast("Inventory record created successfully.");
-                }
-              } else if (moduleId === "procurement") {
-                if (payload?._action === "approve") {
-                  await v1Api.approveProcurement(editingItem._id);
-                  toast("Procurement request approved.");
-                } else if (payload?._action === "reject") {
-                  await v1Api.rejectProcurement(editingItem._id);
-                  toast("Procurement request rejected.");
-                } else if (payload?._action === "confirm") {
-                  await v1Api.confirmProcurement(editingItem._id);
-                  toast("Procurement purchase confirmed.");
-                } else if (payload?._action === "receive") {
-                  const items = (editingItem.items || []).map((i) => ({
-                    materialName: i.materialName,
-                    quantity: i.quantity,
-                  }));
-                  await v1Api.receiveProcurement(editingItem._id, { items });
-                  toast("Procurement materials marked received.");
-                } else if (editingItem?._id) {
-                  await v1Api.updateProcurement(editingItem._id, payload);
-                  toast("Procurement request updated successfully.");
-                } else {
-                  await v1Api.createProcurement(payload);
-                  toast("Procurement request created successfully.");
-                }
-              } else if (moduleId === "tasks" || moduleId === "tracking") {
-                if (payload?._action === "approve") {
-                  await v1Api.approveProduction(editingItem._id);
-                  toast("Production task approved.");
-                } else if (payload?._action === "reject") {
-                  await v1Api.rejectProduction(editingItem._id);
-                  toast("Production task rejected.");
-                } else if (payload?._action === "progress") {
-                  const remaining = Math.max(1, (editingItem.quantity ?? 1) - (editingItem.completedQuantity ?? 0));
-                  await v1Api.recordProductionProgress(editingItem._id, {
-                    units: remaining,
-                  });
-                  toast("Production progress recorded.");
-                } else {
-                  await v1Api.createProduction(payload);
-                  toast("Production task created successfully.");
-                }
-              } else if (moduleId === "earnings") {
-                if (payload?._action === "approve") {
-                  await v1Api.approveEarning(editingItem._id);
-                  toast("Earning approved.");
-                } else if (payload?._action === "reject") {
-                  await v1Api.rejectEarning(editingItem._id);
-                  toast("Earning rejected.");
-                } else if (payload?._action === "mark-paid") {
-                  await v1Api.markEarningPaid(editingItem._id);
-                  toast("Earning marked as paid.");
-                }
-              } else if (moduleId === "quality") {
-                await v1Api.createQuality(payload);
-                toast("Quality inspection recorded successfully.");
-              } else if (moduleId === "attendance") {
-                if (editingItem?._id) {
-                  await v1Api.updateAttendance(editingItem._id, payload);
-                  toast("Attendance updated successfully.");
-                } else {
-                  await v1Api.createAttendance(payload);
-                  toast("Attendance recorded successfully.");
-                }
-              } else if (moduleId === "dispatch") {
-                if (payload?._action === "mark-delivered") {
-                  await v1Api.updateDispatchStatus(editingItem._id, { status: "DELIVERED" });
-                  toast("Dispatch marked as delivered.");
-                } else {
-                  await v1Api.createDispatch(payload);
-                  toast("Dispatch created successfully.");
-                }
-              } else if (moduleId === "users") {
-                await v1Api.createManagedUser(payload);
-                toast("User account created successfully.");
-              } else if (moduleId === "bom") {
-                if (editingItem?._id) {
-                  await v1Api.updateBom(editingItem._id, payload);
-                  toast("BOM updated successfully.");
-                } else {
-                  await v1Api.createBom(payload);
-                  toast("BOM created successfully.");
-                }
-              }
-              setModalOpen(false);
-              setEditingItem(null);
-              await loadApiModule();
-            } catch (err) {
-              toast(err instanceof Error ? err.message : "Operation failed.", "error");
-            } finally {
-              setSubmitting(false);
+                localStorage.setItem("gramya.settings", JSON.stringify(preferences));
+                toast("Workspace settings saved in this browser.");
             }
-          }}
-        />
-      )}
+            catch (error) {
+                console.error("Could not save workspace settings.", error);
+                toast("Workspace settings could not be saved in this browser.", "error");
+            }
+        }} />}
+        {moduleId === "quality" && <div className="human-inspection-note"><ClipboardCheck size={16} /><span><strong>Human-led quality</strong> · Image checks can support an inspector, but never approve products automatically.</span><button onClick={mainAction}>Record inspection</button></div>}
+        {moduleId === "procurement" && <div className="module-info-banner"><Boxes size={16} /><span>Suggested quantities are derived from the demonstration bill of materials. Purchase requests require authorised approval before supplier orders are created.</span></div>}
+        <div className="module-metrics">{metrics.map(([label, value, note], index) => <article className="module-metric-card" key={label}><span className={`module-metric-icon module-metric-icon-${index}`}><ModuleMetricIcon index={index} /></span><span className="module-metric-content"><small>{label}</small><strong>{value}</strong><em>{note}</em></span></article>)}</div>
+        <Panel title={moduleId === "inventory" ? "Material stock" : moduleId === "artisans" ? "Artisan directory" : moduleId === "procurement" ? "Suggested purchase requests" : `${module.title} records`} subtitle={isApiModule ? `${filteredRows.length} records · MongoDB Atlas` : `${filteredRows.length} records · synthetic demo data`} className="module-records-panel">
+            <div className="module-table-toolbar"><label className="table-search"><Search size={15} /><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder={`Search ${module.title.toLowerCase()}...`} /></label><span>{isApiModule ? <button className="icon-button" aria-label="Refresh" onClick={loadApiModule} disabled={apiLoading}><RefreshCw size={14} /></button> : <><Users size={14} /> Updated 2 minutes ago</>}</span></div>
+            <div className="table-scroll"><table className="data-table module-table"><thead><tr>{keys.map((key) => <th key={key}>{key.toUpperCase()} <button className="sort-button" aria-label={`Sort by ${key}`} onClick={() => { setSortKey(key); setAscending(sortKey === key ? !ascending : true); }}><ArrowUpDown size={12} /></button></th>)}<th /></tr></thead><tbody>
+                {isApiModule && apiLoading && <tr><td colSpan={Math.max(1, keys.length + 1)}><div className="empty-state"><RefreshCw size={20} /><strong>Loading {module.title.toLowerCase()}...</strong><span>Fetching records from the backend.</span></div></td></tr>}
+                {isApiModule && !apiLoading && apiError && <tr><td colSpan={Math.max(1, keys.length + 1)}><div className="empty-state"><Search size={20} /><strong>Could not load {module.title.toLowerCase()}</strong><span>{apiError}</span><button className="button button-secondary button-small" onClick={loadApiModule}><RefreshCw size={14} /> Retry</button></div></td></tr>}
+                {(!isApiModule || (!apiLoading && !apiError)) && visibleRows.map((row, rowIndex) => <tr key={`${String(row[keys[0]])}-${rowIndex}`}>{keys.map((key, index) => { const value = String(row[key]); const statusLike = key.toLowerCase().includes("status") || statusNames.has(value); return <td key={key}>{statusLike ? <StatusBadge status={value} /> : index === 0 ? <strong className="module-primary-cell">{value}</strong> : value}</td>; })}<td><button className="icon-button row-view" aria-label={`Open ${String(row[keys[0]])}`} onClick={() => { if (isApiModule && row._raw) { setEditingItem(row._raw); setModalOpen(true); } else { toast(`${String(row[keys[0]])} selected for review.`); } }}><ArrowRight size={15} /></button></td></tr>)}
+                {(!isApiModule || (!apiLoading && !apiError)) && visibleRows.length === 0 && <tr><td colSpan={Math.max(1, keys.length + 1)}><div className="empty-state"><Search size={20} /><strong>No records found</strong><span>Try a different search term.</span></div></td></tr>}
+            </tbody></table></div>
+            <div className="table-pagination"><span>Showing <strong>{filteredRows.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredRows.length)}</strong> of <strong>{filteredRows.length}</strong> records</span><div className="pagination-controls"><button className="button button-small button-secondary" disabled={page === 1} onClick={() => setPage(page - 1)}><ArrowLeftIcon /> Previous</button><span className="module-page-number">{page} / {pages}</span><button className="button button-small button-secondary" disabled={page === pages} onClick={() => setPage(page + 1)}>Next <ArrowRight size={14} /></button></div></div>
+        </Panel>
+        {(inspectionRecorded || attendanceMarked || paymentApproved) && <div className="module-action-success"><Check size={15} /> {inspectionRecorded ? "Human inspection result saved locally." : attendanceMarked ? "Attendance record saved locally." : "Payout approval saved locally. No funds were transferred."}</div>}
+        <div className="module-related-links"><span>RELATED WORKFLOWS</span><Link to="/orders">Corporate orders <ArrowRight size={13} /></Link><Link to="/feasibility">Order feasibility <ArrowRight size={13} /></Link><Link to="/copilot">GRAMYA Intelligence <ArrowRight size={13} /></Link></div>
+        {(isApiModule || moduleId === "users") && modalOpen && (
+            <ResourceModal
+                moduleId={moduleId}
+                editingItem={editingItem}
+                clusters={clusters}
+                refOrders={refOrders}
+                refProducts={refProducts}
+                refArtisans={refArtisans}
+                refBatches={refBatches}
+                submitting={submitting}
+                onClose={() => { if (!submitting) { setModalOpen(false); setEditingItem(null); } }}
+                onSave={async (payload) => {
+                    if (submitting) return;
+                    setSubmitting(true);
+                    try {
+                        if (moduleId === "products") {
+                            if (editingItem?._id) {
+                                await v1Api.updateProduct(editingItem._id, payload);
+                                toast("Product updated successfully.");
+                            } else {
+                                await v1Api.createProduct(payload);
+                                toast("Product created successfully.");
+                            }
+                        } else if (moduleId === "customers" || moduleId === "production-planning") {
+                            const data = await v1Api.listOrders({ page: 1, limit: 100 });
+                            setApiItems(Array.isArray(data?.items) ? data.items : []);
+                        } else if (moduleId === "suppliers") {
+                            const data = await v1Api.listInventory({ page: 1, limit: 100 });
+                            setApiItems(Array.isArray(data?.items) ? data.items : []);
+                        } else if (moduleId === "capacity") {
+                            const [clusterData, artisanData] = await Promise.all([
+                                v1Api.listClusters({ page: 1, limit: 100 }),
+                                v1Api.listArtisans({ page: 1, limit: 100 }).catch(() => ({ items: [] })),
+                            ]);
+                            setApiItems(Array.isArray(clusterData?.items) ? clusterData.items : []);
+                            setRefArtisans(Array.isArray(artisanData?.items) ? artisanData.items : []);
+                        } else if (moduleId === "artisans") {
+                            if (editingItem?._id) {
+                                await v1Api.updateArtisan(editingItem._id, payload);
+                                toast("Artisan updated successfully.");
+                            } else {
+                                await v1Api.createArtisan(payload);
+                                toast("Artisan created successfully.");
+                            }
+                        } else if (moduleId === "clusters") {
+                            if (editingItem?._id) {
+                                await v1Api.updateCluster(editingItem._id, payload);
+                                toast("Cluster updated successfully.");
+                            } else {
+                                await v1Api.createCluster(payload);
+                                toast("Cluster created successfully.");
+                            }
+                        } else if (moduleId === "inventory") {
+                            if (editingItem?._id) {
+                                await v1Api.updateInventory(editingItem._id, payload);
+                                toast("Inventory updated successfully.");
+                            } else {
+                                await v1Api.createInventory(payload);
+                                toast("Inventory record created successfully.");
+                            }
+                        } else if (moduleId === "procurement") {
+                            if (payload?._action === "approve") {
+                                await v1Api.approveProcurement(editingItem._id);
+                                toast("Procurement request approved.");
+                            } else if (payload?._action === "reject") {
+                                await v1Api.rejectProcurement(editingItem._id);
+                                toast("Procurement request rejected.");
+                            } else if (payload?._action === "confirm") {
+                                await v1Api.confirmProcurement(editingItem._id);
+                                toast("Procurement purchase confirmed.");
+                            } else if (payload?._action === "receive") {
+                                const items = (editingItem.items || []).map((i) => ({
+                                    materialName: i.materialName,
+                                    quantity: i.quantity,
+                                }));
+                                await v1Api.receiveProcurement(editingItem._id, { items });
+                                toast("Procurement materials marked received.");
+                            } else if (editingItem?._id) {
+                                await v1Api.updateProcurement(editingItem._id, payload);
+                                toast("Procurement request updated successfully.");
+                            } else {
+                                await v1Api.createProcurement(payload);
+                                toast("Procurement request created successfully.");
+                            }
+                        } else if (moduleId === "tasks" || moduleId === "tracking") {
+                            if (payload?._action === "approve") {
+                                await v1Api.approveProduction(editingItem._id);
+                                toast("Production task approved.");
+                            } else if (payload?._action === "reject") {
+                                await v1Api.rejectProduction(editingItem._id);
+                                toast("Production task rejected.");
+                            } else if (payload?._action === "progress") {
+                                const remaining = Math.max(1, (editingItem.quantity ?? 1) - (editingItem.completedQuantity ?? 0));
+                                await v1Api.recordProductionProgress(editingItem._id, {
+                                    units: remaining,
+                                });
+                                toast("Production progress recorded.");
+                            } else {
+                                await v1Api.createProduction(payload);
+                                toast("Production task created successfully.");
+                            }
+                        } else if (moduleId === "earnings") {
+                            if (payload?._action === "approve") {
+                                await v1Api.approveEarning(editingItem._id);
+                                toast("Earning approved.");
+                            } else if (payload?._action === "reject") {
+                                await v1Api.rejectEarning(editingItem._id);
+                                toast("Earning rejected.");
+                            } else if (payload?._action === "mark-paid") {
+                                await v1Api.markEarningPaid(editingItem._id);
+                                toast("Earning marked as paid.");
+                            }
+                        } else if (moduleId === "quality") {
+                            await v1Api.createQuality(payload);
+                            toast("Quality inspection recorded successfully.");
+                        } else if (moduleId === "attendance") {
+                            if (editingItem?._id) {
+                                await v1Api.updateAttendance(editingItem._id, payload);
+                                toast("Attendance updated successfully.");
+                            } else {
+                                await v1Api.createAttendance(payload);
+                                toast("Attendance recorded successfully.");
+                            }
+                        } else if (moduleId === "dispatch") {
+                            if (payload?._action === "mark-delivered") {
+                                await v1Api.updateDispatchStatus(editingItem._id, { status: "DELIVERED" });
+                                toast("Dispatch marked as delivered.");
+                            } else {
+                                await v1Api.createDispatch(payload);
+                                toast("Dispatch created successfully.");
+                            }
+                        } else if (moduleId === "users") {
+                            await v1Api.createManagedUser(payload);
+                            toast("User account created successfully.");
+                        } else if (moduleId === "bom") {
+                            if (editingItem?._id) {
+                                await v1Api.updateBom(editingItem._id, payload);
+                                toast("BOM updated successfully.");
+                            } else {
+                                await v1Api.createBom(payload);
+                                toast("BOM created successfully.");
+                            }
+                        }
+                        setModalOpen(false);
+                        setEditingItem(null);
+                        await loadApiModule();
+                    } catch (err) {
+                        toast(err instanceof Error ? err.message : "Operation failed.", "error");
+                    } finally {
+                        setSubmitting(false);
+                    }
+                }}
+            />
+        )}
     </div>);
 }
 function ModuleMetricIcon({ index }) {
@@ -1199,23 +1199,23 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                                 ? refArtisans.filter((a) => String(a.cluster?._id || a.cluster) === String(orderClusterId))
                                 : refArtisans;
                             return (
-                        <>
-                            <label className="form-field form-full"><span>Corporate order</span><select value={orderId} onChange={(e) => {
-                                const nextOrderId = e.target.value;
-                                setOrderId(nextOrderId);
-                                const nextOrder = refOrders.find((o) => o._id === nextOrderId);
-                                const nextClusterId = nextOrder?.cluster?._id || nextOrder?.cluster || "";
-                                const nextArtisans = nextClusterId
-                                    ? refArtisans.filter((a) => String(a.cluster?._id || a.cluster) === String(nextClusterId))
-                                    : refArtisans;
-                                if (nextArtisans[0]?._id) setArtisanId(nextArtisans[0]._id);
-                            }} required disabled={submitting}><option value="">Select an order</option>{refOrders.map((o) => <option key={o._id} value={o._id}>{o.orderNumber} — {o.buyerName}</option>)}</select></label>
-                            <label className="form-field"><span>Product</span><select value={productId} onChange={(e) => setProductId(e.target.value)} required disabled={submitting}><option value="">Select a product</option>{refProducts.map((p) => <option key={p._id} value={p._id}>{p.name}</option>)}</select></label>
-                            <label className="form-field"><span>Artisan</span><select value={artisanId} onChange={(e) => setArtisanId(e.target.value)} required disabled={submitting}><option value="">{eligibleArtisans.length ? "Select an eligible artisan" : "No artisans in order cluster"}</option>{eligibleArtisans.map((a) => <option key={a._id} value={a._id}>{a.name}</option>)}</select></label>
-                            <label className="form-field"><span>Quantity</span><input type="number" min="1" value={taskQty} onChange={(e) => setTaskQty(e.target.value)} required disabled={submitting} /></label>
-                            <label className="form-field"><span>Piece rate (₹)</span><input type="number" min="0" value={pieceRate} onChange={(e) => setPieceRate(e.target.value)} required disabled={submitting} /></label>
-                            <label className="form-field form-full"><span>Due date</span><input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required disabled={submitting} /></label>
-                        </>
+                                <>
+                                    <label className="form-field form-full"><span>Corporate order</span><select value={orderId} onChange={(e) => {
+                                        const nextOrderId = e.target.value;
+                                        setOrderId(nextOrderId);
+                                        const nextOrder = refOrders.find((o) => o._id === nextOrderId);
+                                        const nextClusterId = nextOrder?.cluster?._id || nextOrder?.cluster || "";
+                                        const nextArtisans = nextClusterId
+                                            ? refArtisans.filter((a) => String(a.cluster?._id || a.cluster) === String(nextClusterId))
+                                            : refArtisans;
+                                        if (nextArtisans[0]?._id) setArtisanId(nextArtisans[0]._id);
+                                    }} required disabled={submitting}><option value="">Select an order</option>{refOrders.map((o) => <option key={o._id} value={o._id}>{o.orderNumber} — {o.buyerName}</option>)}</select></label>
+                                    <label className="form-field"><span>Product</span><select value={productId} onChange={(e) => setProductId(e.target.value)} required disabled={submitting}><option value="">Select a product</option>{refProducts.map((p) => <option key={p._id} value={p._id}>{p.name}</option>)}</select></label>
+                                    <label className="form-field"><span>Artisan</span><select value={artisanId} onChange={(e) => setArtisanId(e.target.value)} required disabled={submitting}><option value="">{eligibleArtisans.length ? "Select an eligible artisan" : "No artisans in order cluster"}</option>{eligibleArtisans.map((a) => <option key={a._id} value={a._id}>{a.name}</option>)}</select></label>
+                                    <label className="form-field"><span>Quantity</span><input type="number" min="1" value={taskQty} onChange={(e) => setTaskQty(e.target.value)} required disabled={submitting} /></label>
+                                    <label className="form-field"><span>Piece rate (₹)</span><input type="number" min="0" value={pieceRate} onChange={(e) => setPieceRate(e.target.value)} required disabled={submitting} /></label>
+                                    <label className="form-field form-full"><span>Due date</span><input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required disabled={submitting} /></label>
+                                </>
                             );
                         })()
                     ) : isQuality ? (
@@ -1226,20 +1226,20 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                                 <label className="form-field form-full"><span>Remarks</span><input value={editingItem?.remarks || "—"} readOnly disabled /></label>
                             </>
                         ) : (
-                        <>
-                            <label className="form-field form-full"><span>Product batch</span><select value={batchId} onChange={(e) => setBatchId(e.target.value)} required disabled={submitting}><option value="">Select a batch awaiting quality</option>{refBatches.filter((b) => b.status === "AWAITING_QUALITY").map((b) => <option key={b._id} value={b._id}>{b.batchNumber}</option>)}</select></label>
-                            <label className="form-field"><span>Inspection check</span><input value={checkName} onChange={(e) => setCheckName(e.target.value)} required disabled={submitting}/></label>
-                            <label className="form-field"><span>Result</span><select value={checkPassed ? "true" : "false"} onChange={(e) => setCheckPassed(e.target.value === "true")} disabled={submitting}><option value="true">Passed</option><option value="false">Failed / Rework</option></select></label>
-                            <label className="form-field form-full"><span>Notes (optional)</span><input value={procNotes} onChange={(e) => setProcNotes(e.target.value)} placeholder="Optional inspection notes" disabled={submitting}/></label>
-                        </>
+                            <>
+                                <label className="form-field form-full"><span>Product batch</span><select value={batchId} onChange={(e) => setBatchId(e.target.value)} required disabled={submitting}><option value="">Select a batch awaiting quality</option>{refBatches.filter((b) => b.status === "AWAITING_QUALITY").map((b) => <option key={b._id} value={b._id}>{b.batchNumber}</option>)}</select></label>
+                                <label className="form-field"><span>Inspection check</span><input value={checkName} onChange={(e) => setCheckName(e.target.value)} required disabled={submitting} /></label>
+                                <label className="form-field"><span>Result</span><select value={checkPassed ? "true" : "false"} onChange={(e) => setCheckPassed(e.target.value === "true")} disabled={submitting}><option value="true">Passed</option><option value="false">Failed / Rework</option></select></label>
+                                <label className="form-field form-full"><span>Notes (optional)</span><input value={procNotes} onChange={(e) => setProcNotes(e.target.value)} placeholder="Optional inspection notes" disabled={submitting} /></label>
+                            </>
                         )
                     ) : isAttendance ? (
                         <>
                             <label className="form-field form-full"><span>Artisan</span><select value={artisanId} onChange={(e) => setArtisanId(e.target.value)} required disabled={submitting}><option value="">Select an artisan</option>{refArtisans.map((a) => <option key={a._id} value={a._id}>{a.name}</option>)}</select></label>
-                            <label className="form-field"><span>Date</span><input type="date" value={attDate} onChange={(e) => setAttDate(e.target.value)} required disabled={submitting}/></label>
+                            <label className="form-field"><span>Date</span><input type="date" value={attDate} onChange={(e) => setAttDate(e.target.value)} required disabled={submitting} /></label>
                             <label className="form-field"><span>Status</span><select value={attStatus} onChange={(e) => setAttStatus(e.target.value)} disabled={submitting}><option value="PRESENT">PRESENT</option><option value="ABSENT">ABSENT</option><option value="LEAVE">LEAVE</option></select></label>
-                            <label className="form-field"><span>Completed units</span><input type="number" min="0" step="1" value={completedUnits} onChange={(e) => setCompletedUnits(e.target.value)} required disabled={submitting}/></label>
-                            <label className="form-field"><span>Notes (optional)</span><input value={procNotes} onChange={(e) => setProcNotes(e.target.value)} placeholder="Optional notes" disabled={submitting}/></label>
+                            <label className="form-field"><span>Completed units</span><input type="number" min="0" step="1" value={completedUnits} onChange={(e) => setCompletedUnits(e.target.value)} required disabled={submitting} /></label>
+                            <label className="form-field"><span>Notes (optional)</span><input value={procNotes} onChange={(e) => setProcNotes(e.target.value)} placeholder="Optional notes" disabled={submitting} /></label>
                         </>
                     ) : isDispatch ? (
                         editingItem?._id ? (
@@ -1248,17 +1248,17 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                                 <label className="form-field"><span>Corporate order</span><input value={editingItem?.order?.orderNumber || "—"} readOnly disabled /></label>
                                 <label className="form-field form-full"><span>Product batch</span><input value={Array.isArray(editingItem?.batches) && editingItem.batches.length > 0 ? editingItem.batches.map((b) => b?.batchNumber || b).join(", ") : editingItem?.batch?.batchNumber || "—"} readOnly disabled /></label>
                                 <label className="form-field"><span>Carrier</span><input value={editingItem?.carrier || "—"} readOnly disabled /></label>
-                                <label className="form-field"><span>Tracking number</span><input value={editingItem?.trackingNumber || "—"} readOnly disabled /></label>
+                                <label className="form-field"><span>Tracking number</span><input value={editingItem?.trackingNumber || editingItem?.trackingReference || "—"} readOnly disabled /></label>
                                 <label className="form-field form-full"><span>Status</span><input value={editingItem?.status || "READY"} readOnly disabled /></label>
                             </>
                         ) : (
-                        <>
-                            <label className="form-field"><span>Dispatch number</span><input value={dispatchNumber} onChange={(e) => setDispatchNumber(e.target.value)} placeholder="e.g. DSP-2401" required disabled={submitting} /></label>
-                            <label className="form-field"><span>Corporate order</span><select value={orderId} onChange={(e) => { setOrderId(e.target.value); setBatchId(""); }} required disabled={submitting}><option value="">Select a ready-to-ship order</option>{refOrders.filter((o) => o.status === "READY_TO_SHIP").map((o) => <option key={o._id} value={o._id}>{o.orderNumber} — {o.buyerName}</option>)}</select></label>
-                            <label className="form-field form-full"><span>Product batch</span><select value={batchId} onChange={(e) => setBatchId(e.target.value)} required disabled={submitting}><option value="">Select an approved batch</option>{refBatches.filter((b) => b.status === "APPROVED" && (!orderId || String(b.order?._id || b.order) === String(orderId))).map((b) => <option key={b._id} value={b._id}>{b.batchNumber}</option>)}</select></label>
-                            <label className="form-field"><span>Carrier</span><input value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder="e.g. Blue Dart" required disabled={submitting}/></label>
-                            <label className="form-field"><span>Tracking number</span><input value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} placeholder="e.g. GRY-240801" required disabled={submitting}/></label>
-                        </>
+                            <>
+                                <label className="form-field"><span>Dispatch number</span><input value={dispatchNumber} onChange={(e) => setDispatchNumber(e.target.value)} placeholder="e.g. DSP-2401" required disabled={submitting} /></label>
+                                <label className="form-field"><span>Corporate order</span><select value={orderId} onChange={(e) => { setOrderId(e.target.value); setBatchId(""); }} required disabled={submitting}><option value="">Select a ready-to-ship order</option>{refOrders.filter((o) => o.status === "READY_TO_SHIP").map((o) => <option key={o._id} value={o._id}>{o.orderNumber} — {o.buyerName}</option>)}</select></label>
+                                <label className="form-field form-full"><span>Product batch</span><select value={batchId} onChange={(e) => setBatchId(e.target.value)} required disabled={submitting}><option value="">Select an approved batch</option>{refBatches.filter((b) => b.status === "APPROVED" && (!orderId || String(b.order?._id || b.order) === String(orderId))).map((b) => <option key={b._id} value={b._id}>{b.batchNumber}</option>)}</select></label>
+                                <label className="form-field"><span>Carrier</span><input value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder="e.g. Blue Dart" required disabled={submitting} /></label>
+                                <label className="form-field"><span>Tracking number</span><input value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} placeholder="e.g. GRY-240801" required disabled={submitting} /></label>
+                            </>
                         )
                     ) : isUsers ? (
                         <>
@@ -1353,40 +1353,40 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                                 )}
                             </>
                         ) : isUsers ? (
-                        <>
-                            <label className="form-field form-full"><span>Full name</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ananya Rao" required disabled={submitting} /></label>
-                            <label className="form-field"><span>Email</span><input type="email" value={userEmail} onChange={(e) => setUserEmail(e.target.value)} placeholder="user@gramya.org" required disabled={submitting} /></label>
-                            <label className="form-field"><span>Password</span><input type="password" minLength={8} value={userPassword} onChange={(e) => setUserPassword(e.target.value)} placeholder="At least 8 characters" required disabled={submitting} /></label>
-                            <label className="form-field form-full"><span>Role</span><select value={userRole} onChange={(e) => setUserRole(e.target.value)} disabled={submitting}><option value="SUPER_ADMIN">SUPER_ADMIN</option><option value="CLUSTER_MANAGER">CLUSTER_MANAGER</option><option value="PROCUREMENT_MANAGER">PROCUREMENT_MANAGER</option><option value="QUALITY_INSPECTOR">QUALITY_INSPECTOR</option><option value="ARTISAN">ARTISAN</option><option value="CORPORATE_BUYER">CORPORATE_BUYER</option></select></label>
-                            {userRole === "CLUSTER_MANAGER" && (
-                                <label className="form-field form-full"><span>Assigned cluster</span><select value={cluster} onChange={(e) => setCluster(e.target.value)} required disabled={submitting}><option value="">Select a cluster</option>{clusters.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}</select></label>
-                            )}
-                        </>
-                    ) : isBom ? (
-                        <>
-                            <label className="form-field form-full"><span>Product</span><select value={productId} onChange={(e) => setProductId(e.target.value)} required disabled={submitting}><option value="">Select a product</option>{refProducts.map((p) => <option key={p._id} value={p._id}>{p.name}</option>)}</select></label>
-                            <label className="form-field"><span>Material name</span><input value={materialName} onChange={(e) => setMaterialName(e.target.value)} placeholder="e.g. Coconut shell blanks" required disabled={submitting} /></label>
-                            <label className="form-field"><span>Unit</span><input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="e.g. pieces, kg" required disabled={submitting} /></label>
-                            <label className="form-field"><span>Qty per unit</span><input type="number" min="0.0001" step="any" value={procQty} onChange={(e) => setProcQty(e.target.value)} required disabled={submitting} /></label>
-                            <label className="form-field"><span>Unit cost (₹)</span><input type="number" min="0" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} required disabled={submitting} /></label>
-                        </>
-                    ) : isBatches ? (
-                        <>
-                            <label className="form-field"><span>Batch number</span><input value={editingItem?.batchNumber || editingItem?._id?.slice(-6) || "—"} readOnly disabled /></label>
-                            <label className="form-field"><span>Order</span><input value={editingItem?.order?.orderNumber || "—"} readOnly disabled /></label>
-                            <label className="form-field form-full"><span>Product</span><input value={editingItem?.product?.name || "—"} readOnly disabled /></label>
-                            <label className="form-field"><span>Quantity</span><input value={editingItem?.quantity ?? 0} readOnly disabled /></label>
-                            <label className="form-field"><span>Status</span><input value={editingItem?.status || "CREATED"} readOnly disabled /></label>
-                        </>
-                    ) : isEarningsOrPayments ? (
-                        <>
-                            <label className="form-field form-full"><span>Artisan</span><input value={editingItem?.artisan?.name || "—"} readOnly disabled /></label>
-                            <label className="form-field"><span>Approved units</span><input value={editingItem?.units ?? editingItem?.unitsCompleted ?? editingItem?.quantity ?? 0} readOnly disabled /></label>
-                            <label className="form-field"><span>Amount</span><input value={formatINR(editingItem?.amount ?? 0)} readOnly disabled /></label>
-                            <label className="form-field"><span>Status</span><input value={editingItem?.status || "PENDING_APPROVAL"} readOnly disabled /></label>
-                            <label className="form-field"><span>Paid at</span><input value={editingItem?.paidAt ? new Date(editingItem.paidAt).toLocaleString("en-IN") : "Not yet paid"} readOnly disabled /></label>
-                        </>
-                    ) : (
+                            <>
+                                <label className="form-field form-full"><span>Full name</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ananya Rao" required disabled={submitting} /></label>
+                                <label className="form-field"><span>Email</span><input type="email" value={userEmail} onChange={(e) => setUserEmail(e.target.value)} placeholder="user@gramya.org" required disabled={submitting} /></label>
+                                <label className="form-field"><span>Password</span><input type="password" minLength={8} value={userPassword} onChange={(e) => setUserPassword(e.target.value)} placeholder="At least 8 characters" required disabled={submitting} /></label>
+                                <label className="form-field form-full"><span>Role</span><select value={userRole} onChange={(e) => setUserRole(e.target.value)} disabled={submitting}><option value="SUPER_ADMIN">SUPER_ADMIN</option><option value="CLUSTER_MANAGER">CLUSTER_MANAGER</option><option value="PROCUREMENT_MANAGER">PROCUREMENT_MANAGER</option><option value="QUALITY_INSPECTOR">QUALITY_INSPECTOR</option><option value="ARTISAN">ARTISAN</option><option value="CORPORATE_BUYER">CORPORATE_BUYER</option></select></label>
+                                {userRole === "CLUSTER_MANAGER" && (
+                                    <label className="form-field form-full"><span>Assigned cluster</span><select value={cluster} onChange={(e) => setCluster(e.target.value)} required disabled={submitting}><option value="">Select a cluster</option>{clusters.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}</select></label>
+                                )}
+                            </>
+                        ) : isBom ? (
+                            <>
+                                <label className="form-field form-full"><span>Product</span><select value={productId} onChange={(e) => setProductId(e.target.value)} required disabled={submitting}><option value="">Select a product</option>{refProducts.map((p) => <option key={p._id} value={p._id}>{p.name}</option>)}</select></label>
+                                <label className="form-field"><span>Material name</span><input value={materialName} onChange={(e) => setMaterialName(e.target.value)} placeholder="e.g. Coconut shell blanks" required disabled={submitting} /></label>
+                                <label className="form-field"><span>Unit</span><input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="e.g. pieces, kg" required disabled={submitting} /></label>
+                                <label className="form-field"><span>Qty per unit</span><input type="number" min="0.0001" step="any" value={procQty} onChange={(e) => setProcQty(e.target.value)} required disabled={submitting} /></label>
+                                <label className="form-field"><span>Unit cost (₹)</span><input type="number" min="0" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} required disabled={submitting} /></label>
+                            </>
+                        ) : isBatches ? (
+                            <>
+                                <label className="form-field"><span>Batch number</span><input value={editingItem?.batchNumber || editingItem?._id?.slice(-6) || "—"} readOnly disabled /></label>
+                                <label className="form-field"><span>Order</span><input value={editingItem?.order?.orderNumber || "—"} readOnly disabled /></label>
+                                <label className="form-field form-full"><span>Product</span><input value={editingItem?.product?.name || "—"} readOnly disabled /></label>
+                                <label className="form-field"><span>Quantity</span><input value={editingItem?.quantity ?? 0} readOnly disabled /></label>
+                                <label className="form-field"><span>Status</span><input value={editingItem?.status || "CREATED"} readOnly disabled /></label>
+                            </>
+                        ) : isEarningsOrPayments ? (
+                            <>
+                                <label className="form-field form-full"><span>Artisan</span><input value={editingItem?.artisan?.name || "—"} readOnly disabled /></label>
+                                <label className="form-field"><span>Approved units</span><input value={editingItem?.units ?? editingItem?.unitsCompleted ?? editingItem?.quantity ?? 0} readOnly disabled /></label>
+                                <label className="form-field"><span>Amount</span><input value={formatINR(editingItem?.amount ?? 0)} readOnly disabled /></label>
+                                <label className="form-field"><span>Status</span><input value={editingItem?.status || "PENDING_APPROVAL"} readOnly disabled /></label>
+                                <label className="form-field"><span>Paid at</span><input value={editingItem?.paidAt ? new Date(editingItem.paidAt).toLocaleString("en-IN") : "Not yet paid"} readOnly disabled /></label>
+                            </>
+                        ) : (
                             <button type="submit" className="button button-primary" disabled={submitting}><Check size={16} /> {submitting ? "Saving..." : "Save"}</button>
                         )}
                     </div>
