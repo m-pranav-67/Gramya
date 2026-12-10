@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const Artisan = require("../models/Artisan");
 const AppError = require("../utils/AppError");
 
 const PUBLIC_REGISTRATION_ROLES = new Set(["ARTISAN", "CORPORATE_BUYER"]);
@@ -30,6 +31,25 @@ async function register({ name, email, password, role } = {}) {
   }
 
   const user = await User.create({ name, email, password, role });
+  if (user.role === "ARTISAN") {
+    const existingArtisan = await Artisan.findOne({
+      name: new RegExp(`^${user.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i"),
+      $or: [{ user: null }, { user: { $exists: false } }],
+    });
+    if (existingArtisan) {
+      existingArtisan.user = user._id;
+      if (!existingArtisan.cluster && user.cluster) {
+        existingArtisan.cluster = user.cluster;
+      }
+      await existingArtisan.save();
+    } else {
+      await Artisan.create({
+        name: user.name,
+        user: user._id,
+        cluster: user.cluster || undefined,
+      });
+    }
+  }
   return { token: issueToken(user), user: publicUser(user) };
 }
 
