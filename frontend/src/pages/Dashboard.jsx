@@ -83,13 +83,17 @@ export default function Dashboard({ role }) {
         const byDay = new Map();
         for (const t of tasks) {
             const d = t.updatedAt || t.createdAt || t.dueDate;
-            const day = d ? new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—";
-            const entry = byDay.get(day) || { day, actual: 0, planned: 0 };
+            const parsed = d ? new Date(d) : null;
+            const isoKey = parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString().slice(0, 10) : "unknown";
+            const day = parsed && !Number.isNaN(parsed.getTime())
+                ? parsed.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })
+                : "—";
+            const entry = byDay.get(isoKey) || { isoKey, day, actual: 0, planned: 0 };
             entry.actual += t.completedQuantity || 0;
             entry.planned += t.quantity || 0;
-            byDay.set(day, entry);
+            byDay.set(isoKey, entry);
         }
-        return Array.from(byDay.values());
+        return Array.from(byDay.values()).sort((a, b) => a.isoKey.localeCompare(b.isoKey));
     }, [tasks]);
     const activity = [];
     const clusterPerformance = clusters.map((c) => {
