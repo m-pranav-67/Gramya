@@ -275,6 +275,7 @@ export default function ModulePage() {
     const [selectedUser, setSelectedUser] = useState(null);
     const [selectedRole, setSelectedRole] = useState(null);
     const [selectedAudit, setSelectedAudit] = useState(null);
+    const [selectedSetting, setSelectedSetting] = useState(null);
     const [submitting, setSubmitting] = useState(false);
 
     const loadApiModule = useCallback(async () => {
@@ -786,7 +787,7 @@ export default function ModulePage() {
             <div className="table-scroll"><table className="data-table module-table"><thead><tr>{keys.map((key) => <th key={key}>{key.toUpperCase()} <button className="sort-button" aria-label={`Sort by ${key}`} onClick={() => { setSortKey(key); setAscending(sortKey === key ? !ascending : true); }}><ArrowUpDown size={12} /></button></th>)}<th /></tr></thead><tbody>
                 {isApiModule && apiLoading && <tr><td colSpan={Math.max(1, keys.length + 1)}><div className="empty-state"><RefreshCw size={20} /><strong>Loading {module.title.toLowerCase()}...</strong><span>Fetching records from the backend.</span></div></td></tr>}
                 {isApiModule && !apiLoading && apiError && <tr><td colSpan={Math.max(1, keys.length + 1)}><div className="empty-state"><Search size={20} /><strong>Could not load {module.title.toLowerCase()}</strong><span>{apiError}</span><button className="button button-secondary button-small" onClick={loadApiModule}><RefreshCw size={14} /> Retry</button></div></td></tr>}
-                {(!isApiModule || (!apiLoading && !apiError)) && visibleRows.map((row, rowIndex) => <tr key={`${String(row[keys[0]])}-${rowIndex}`}>{keys.map((key, index) => { const value = String(row[key]); const statusLike = key.toLowerCase().includes("status") || statusNames.has(value); return <td key={key}>{statusLike ? <StatusBadge status={value} /> : index === 0 ? <strong className="module-primary-cell">{value}</strong> : value}</td>; })}<td><button className="icon-button row-view" aria-label={`Open ${String(row[keys[0]])}`} onClick={() => { if (isApiModule && row._raw) { setEditingItem(row._raw); setModalOpen(true); } else if (moduleId === "impact") { setSelectedPassport(row); setPublicPassportOpen(true); } else if (moduleId === "users") { setSelectedUser(row); } else if (moduleId === "roles") { setSelectedRole(row); } else if (moduleId === "audit") { setSelectedAudit(row); } else { toast(`${String(row[keys[0]])} selected for review.`); } }}><ArrowRight size={15} /></button></td></tr>)}
+                {(!isApiModule || (!apiLoading && !apiError)) && visibleRows.map((row, rowIndex) => <tr key={`${String(row[keys[0]])}-${rowIndex}`}>{keys.map((key, index) => { const value = String(row[key]); const statusLike = key.toLowerCase().includes("status") || statusNames.has(value); return <td key={key}>{statusLike ? <StatusBadge status={value} /> : index === 0 ? <strong className="module-primary-cell">{value}</strong> : value}</td>; })}<td><button className="icon-button row-view" aria-label={`Open ${String(row[keys[0]])}`} onClick={() => { if (isApiModule && row._raw) { setEditingItem(row._raw); setModalOpen(true); } else if (moduleId === "impact") { setSelectedPassport(row); setPublicPassportOpen(true); } else if (moduleId === "users") { setSelectedUser(row); } else if (moduleId === "roles") { setSelectedRole(row); } else if (moduleId === "audit") { setSelectedAudit(row); } else if (moduleId === "settings") { setSelectedSetting(row); } else { toast(`${String(row[keys[0]])} selected for review.`); } }}><ArrowRight size={15} /></button></td></tr>)}
                 {(!isApiModule || (!apiLoading && !apiError)) && visibleRows.length === 0 && <tr><td colSpan={Math.max(1, keys.length + 1)}><div className="empty-state"><Search size={20} /><strong>No records found</strong><span>Try a different search term.</span></div></td></tr>}
             </tbody></table></div>
             <div className="table-pagination"><span>Showing <strong>{filteredRows.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredRows.length)}</strong> of <strong>{filteredRows.length}</strong> records</span><div className="pagination-controls"><button className="button button-small button-secondary" disabled={page === 1} onClick={() => setPage(page - 1)}><ArrowLeftIcon /> Previous</button><span className="module-page-number">{page} / {pages}</span><button className="button button-small button-secondary" disabled={page === pages} onClick={() => setPage(page + 1)}>Next <ArrowRight size={14} /></button></div></div>
@@ -997,30 +998,30 @@ export default function ModulePage() {
                 </section>
             </div>
         )}
-      {selectedRole && moduleId === "roles" && (
-        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedRole(null); }}>
-          <section className="modal-card" role="dialog" aria-modal="true">
-            <div className="modal-heading">
-              <div>
-                <span className="eyebrow">ADMINISTRATION · ROLES & PERMISSIONS</span>
-                <h2>Role &amp; Permissions Details</h2>
-              </div>
-              <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedRole(null)}><X size={18} /></button>
+        {selectedRole && moduleId === "roles" && (
+            <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedRole(null); }}>
+                <section className="modal-card" role="dialog" aria-modal="true">
+                    <div className="modal-heading">
+                        <div>
+                            <span className="eyebrow">ADMINISTRATION · ROLES & PERMISSIONS</span>
+                            <h2>Role &amp; Permissions Details</h2>
+                        </div>
+                        <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedRole(null)}><X size={18} /></button>
+                    </div>
+                    <div className="form-grid">
+                        <label className="form-field"><span>Role</span><input value={selectedRole.Role || "—"} readOnly disabled /></label>
+                        <label className="form-field"><span>Assigned users</span><input value={selectedRole.Users ?? "—"} readOnly disabled /></label>
+                        <label className="form-field"><span>Orders</span><input value={selectedRole.Orders || "—"} readOnly disabled /></label>
+                        <label className="form-field"><span>Production</span><input value={selectedRole.Production || "—"} readOnly disabled /></label>
+                        <label className="form-field"><span>Payments</span><input value={selectedRole.Payments || "—"} readOnly disabled /></label>
+                        <label className="form-field"><span>Settings</span><input value={selectedRole.Settings || "—"} readOnly disabled /></label>
+                    </div>
+                    <div className="modal-actions">
+                        <button type="button" className="button button-primary" onClick={() => setSelectedRole(null)}>Close</button>
+                    </div>
+                </section>
             </div>
-            <div className="form-grid">
-              <label className="form-field"><span>Role</span><input value={selectedRole.Role || "—"} readOnly disabled /></label>
-              <label className="form-field"><span>Assigned users</span><input value={selectedRole.Users ?? "—"} readOnly disabled /></label>
-              <label className="form-field"><span>Orders</span><input value={selectedRole.Orders || "—"} readOnly disabled /></label>
-              <label className="form-field"><span>Production</span><input value={selectedRole.Production || "—"} readOnly disabled /></label>
-              <label className="form-field"><span>Payments</span><input value={selectedRole.Payments || "—"} readOnly disabled /></label>
-              <label className="form-field"><span>Settings</span><input value={selectedRole.Settings || "—"} readOnly disabled /></label>
-            </div>
-            <div className="modal-actions">
-              <button type="button" className="button button-primary" onClick={() => setSelectedRole(null)}>Close</button>
-            </div>
-          </section>
-        </div>
-      )}
+        )}
       {selectedAudit && moduleId === "audit" && (
         <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedAudit(null); }}>
           <section className="modal-card" role="dialog" aria-modal="true">
@@ -1041,6 +1042,28 @@ export default function ModulePage() {
             </div>
             <div className="modal-actions">
               <button type="button" className="button button-primary" onClick={() => setSelectedAudit(null)}>Close</button>
+            </div>
+          </section>
+        </div>
+      )}
+      {selectedSetting && moduleId === "settings" && (
+        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedSetting(null); }}>
+          <section className="modal-card" role="dialog" aria-modal="true">
+            <div className="modal-heading">
+              <div>
+                <span className="eyebrow">ADMINISTRATION · SETTINGS</span>
+                <h2>Settings Details</h2>
+              </div>
+              <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedSetting(null)}><X size={18} /></button>
+            </div>
+            <div className="form-grid">
+              <label className="form-field"><span>Setting</span><input value={selectedSetting.Setting || "—"} readOnly disabled /></label>
+              <label className="form-field"><span>Value</span><input value={selectedSetting.Value || "—"} readOnly disabled /></label>
+              <label className="form-field form-full"><span>Description</span><input value={selectedSetting.Description || "—"} readOnly disabled /></label>
+              <label className="form-field form-full"><span>Status</span><input value={selectedSetting.Status || "—"} readOnly disabled /></label>
+            </div>
+            <div className="modal-actions">
+              <button type="button" className="button button-primary" onClick={() => setSelectedSetting(null)}>Close</button>
             </div>
           </section>
         </div>
