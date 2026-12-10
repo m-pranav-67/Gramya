@@ -537,7 +537,7 @@ export default function ModulePage() {
                 _raw: a,
                 Artisan: a.artisan?.name || "—",
                 Date: a.date ? new Date(a.date).toLocaleDateString("en-IN") : "—",
-                "Hours worked": a.hoursWorked ?? 0,
+                "Completed units": a.completedUnits ?? 0,
                 Status: a.status || "PRESENT",
             }));
         }
@@ -1015,7 +1015,7 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
 
     const [attDate, setAttDate] = useState(new Date().toISOString().slice(0, 10));
     const [attStatus, setAttStatus] = useState("PRESENT");
-    const [hoursWorked, setHoursWorked] = useState(8);
+    const [completedUnits, setCompletedUnits] = useState(editingItem?.completedUnits ?? 0);
 
     const [carrier, setCarrier] = useState("Blue Dart");
     const [trackingNumber, setTrackingNumber] = useState(`GRY-${String(Date.now()).slice(-6)}`);
@@ -1087,7 +1087,7 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                 artisan: artisanId,
                 date: attDate,
                 status: attStatus,
-                hoursWorked: Number(hoursWorked),
+                completedUnits: Number.parseInt(completedUnits, 10) || 0,
                 ...(procNotes.trim() ? { notes: procNotes.trim() } : {}),
             });
         } else if (isDispatch) {
@@ -1219,7 +1219,7 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                             <label className="form-field form-full"><span>Artisan</span><select value={artisanId} onChange={(e) => setArtisanId(e.target.value)} required disabled={submitting}><option value="">Select an artisan</option>{refArtisans.map((a) => <option key={a._id} value={a._id}>{a.name}</option>)}</select></label>
                             <label className="form-field"><span>Date</span><input type="date" value={attDate} onChange={(e) => setAttDate(e.target.value)} required disabled={submitting}/></label>
                             <label className="form-field"><span>Status</span><select value={attStatus} onChange={(e) => setAttStatus(e.target.value)} disabled={submitting}><option value="PRESENT">PRESENT</option><option value="HALF_DAY">HALF_DAY</option><option value="ABSENT">ABSENT</option><option value="LEAVE">LEAVE</option></select></label>
-                            <label className="form-field"><span>Hours worked</span><input type="number" min="0" max="24" step="0.5" value={hoursWorked} onChange={(e) => setHoursWorked(e.target.value)} required disabled={submitting}/></label>
+                            <label className="form-field"><span>Completed units</span><input type="number" min="0" step="1" value={completedUnits} onChange={(e) => setCompletedUnits(e.target.value)} required disabled={submitting}/></label>
                             <label className="form-field"><span>Notes (optional)</span><input value={procNotes} onChange={(e) => setProcNotes(e.target.value)} placeholder="Optional notes" disabled={submitting}/></label>
                         </>
                     ) : isDispatch ? (
