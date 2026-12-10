@@ -84,6 +84,8 @@ export default function OrdersPage({ buyerOnly = false }) {
   const [createOpen, setCreateOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [approving, setApproving] = useState(false);
+  const [clusters, setClusters] = useState([]);
+  const [selectedClusterId, setSelectedClusterId] = useState("");
   const [selectedOrder, setSelectedOrder] = useState(null);
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm({
@@ -122,6 +124,13 @@ export default function OrdersPage({ buyerOnly = false }) {
 
   useEffect(() => {
     loadOrders();
+    v1Api.listClusters({ page: 1, limit: 100 })
+      .then((data) => {
+        const items = Array.isArray(data?.items) ? data.items : [];
+        setClusters(items);
+        if (items[0]?._id) setSelectedClusterId((prev) => prev || items[0]._id);
+      })
+      .catch(() => {});
   }, [loadOrders]);
 
   useEffect(() => {
@@ -557,19 +566,26 @@ export default function OrdersPage({ buyerOnly = false }) {
               <ArrowUpRight size={16} />
               <span>Next step: review feasibility and confirm artisan-cluster allocation.</span>
             </div>
+            {["SUPER_ADMIN", "CLUSTER_MANAGER"].includes(localStorage.getItem("gramya.role")) && ["SUBMITTED", "PLANNING"].includes(selectedOrder.status) && (
+              <label className="form-field form-full" style={{ marginTop: "0.75rem" }}>
+                <span>Assign cluster</span>
+                <select value={selectedClusterId} onChange={(e) => setSelectedClusterId(e.target.value)} disabled={approving}>
+                  <option value="">Select a cluster</option>
+                  {clusters.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+                </select>
+              </label>
+            )}
             <div className="modal-actions">
               <button className="button button-secondary" onClick={() => setSelectedOrder(null)} disabled={approving}>Close</button>
               {["SUPER_ADMIN", "CLUSTER_MANAGER"].includes(localStorage.getItem("gramya.role")) && ["SUBMITTED", "PLANNING"].includes(selectedOrder.status) && (
                 <button
                   className="button button-secondary"
-                  disabled={approving}
+                  disabled={approving || !selectedClusterId}
                   onClick={async () => {
-                    if (approving) return;
+                    if (approving || !selectedClusterId) return;
                     setApproving(true);
                     try {
-                      const clusterData = await v1Api.listClusters({ page: 1, limit: 1 }).catch(() => null);
-                      const fallbackCluster = clusterData?.items?.[0]?._id;
-                      await v1Api.approveOrderAllocation(selectedOrder._id, fallbackCluster ? { cluster: fallbackCluster } : {});
+                      await v1Api.approveOrderAllocation(selectedOrder._id, { cluster: selectedClusterId });
                       toast(`Allocation approved for ${selectedOrder.id}.`);
                       setSelectedOrder(null);
                       await loadOrders();
