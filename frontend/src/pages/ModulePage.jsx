@@ -1020,7 +1020,7 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
     const [pieceRate, setPieceRate] = useState(editingItem?.pieceRate ?? 80);
     const [dueDate, setDueDate] = useState(editingItem?.dueDate ? String(editingItem.dueDate).slice(0, 10) : "2026-12-30");
 
-    const [batchId, setBatchId] = useState(editingItem?.batch?._id || editingItem?.batch || refBatches[0]?._id || "");
+    const [batchId, setBatchId] = useState(editingItem?.batch?._id || editingItem?.batch || editingItem?.batches?.[0]?._id || editingItem?.batches?.[0] || refBatches[0]?._id || "");
     const [checkName, setCheckName] = useState("Visual & finish check");
     const [checkPassed, setCheckPassed] = useState(true);
 
@@ -1242,6 +1242,16 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                             <label className="form-field"><span>Notes (optional)</span><input value={procNotes} onChange={(e) => setProcNotes(e.target.value)} placeholder="Optional notes" disabled={submitting}/></label>
                         </>
                     ) : isDispatch ? (
+                        editingItem?._id ? (
+                            <>
+                                <label className="form-field"><span>Dispatch number</span><input value={editingItem?.dispatchNumber || "—"} readOnly disabled /></label>
+                                <label className="form-field"><span>Corporate order</span><input value={editingItem?.order?.orderNumber || "—"} readOnly disabled /></label>
+                                <label className="form-field form-full"><span>Product batch</span><input value={Array.isArray(editingItem?.batches) && editingItem.batches.length > 0 ? editingItem.batches.map((b) => b?.batchNumber || b).join(", ") : editingItem?.batch?.batchNumber || "—"} readOnly disabled /></label>
+                                <label className="form-field"><span>Carrier</span><input value={editingItem?.carrier || "—"} readOnly disabled /></label>
+                                <label className="form-field"><span>Tracking number</span><input value={editingItem?.trackingNumber || "—"} readOnly disabled /></label>
+                                <label className="form-field form-full"><span>Status</span><input value={editingItem?.status || "READY"} readOnly disabled /></label>
+                            </>
+                        ) : (
                         <>
                             <label className="form-field"><span>Dispatch number</span><input value={dispatchNumber} onChange={(e) => setDispatchNumber(e.target.value)} placeholder="e.g. DSP-2401" required disabled={submitting} /></label>
                             <label className="form-field"><span>Corporate order</span><select value={orderId} onChange={(e) => { setOrderId(e.target.value); setBatchId(""); }} required disabled={submitting}><option value="">Select a ready-to-ship order</option>{refOrders.filter((o) => o.status === "READY_TO_SHIP").map((o) => <option key={o._id} value={o._id}>{o.orderNumber} — {o.buyerName}</option>)}</select></label>
@@ -1249,6 +1259,7 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                             <label className="form-field"><span>Carrier</span><input value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder="e.g. Blue Dart" required disabled={submitting}/></label>
                             <label className="form-field"><span>Tracking number</span><input value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} placeholder="e.g. GRY-240801" required disabled={submitting}/></label>
                         </>
+                        )
                     ) : isUsers ? (
                         <>
                             <label className="form-field form-full"><span>Full name</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ananya Rao" required disabled={submitting} /></label>
