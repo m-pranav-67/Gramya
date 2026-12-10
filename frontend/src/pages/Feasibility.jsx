@@ -136,7 +136,7 @@ export default function FeasibilityPage() {
         setIsAnalyzing(true);
         toast("Demo feasibility simulation started.");
     };
-    const approvePlan = () => {
+    const approvePlan = async () => {
         const confirmed = window.confirm(`${meetsDeadline ? "" : "This plan is projected to miss the delivery deadline. "}Approve the ${plans[selectedPlan].label.toLowerCase()} for ${selectedOrder.id} and create the production plan?`);
         if (!confirmed)
             return;
@@ -165,6 +165,12 @@ export default function FeasibilityPage() {
             ? { ...order, status: "Planning", risk: meetsDeadline ? "Medium" : "High", progress: 0 }
             : order);
         try {
+            if (selectedOrder._id) {
+                const clusterData = await v1Api.listClusters({ page: 1, limit: 1 }).catch(() => null);
+                const fallbackCluster = clusterData?.items?.[0]?._id;
+                const targetCluster = selectedOrder.cluster?._id || selectedOrder.cluster || fallbackCluster;
+                await v1Api.approveOrderAllocation(selectedOrder._id, targetCluster ? { cluster: targetCluster } : {});
+            }
             localStorage.setItem("gramya.productionTasks", JSON.stringify(nextTasks));
             localStorage.setItem("gramya.approvedPlan", JSON.stringify({
                 orderId: selectedOrder.id,
@@ -172,9 +178,8 @@ export default function FeasibilityPage() {
                 approvedAt: new Date().toISOString(),
                 allocation: selectedAllocation,
             }));
-            saveOrders(updatedOrders);
             setOrders(updatedOrders);
-            toast(`Plan approved and ${selectedAllocation.length} cluster tasks created for ${selectedOrder.id}.`);
+            toast(`Plan approved and allocation confirmed for ${selectedOrder.id}.`);
             navigate("/production-planning");
         }
         catch (error) {
