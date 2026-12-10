@@ -564,7 +564,9 @@ export default function ModulePage() {
             return apiItems.map((d) => ({
                 _raw: d,
                 Order: d.order?.orderNumber || "—",
-                Batch: d.batch?.batchNumber || "—",
+                Batch: Array.isArray(d.batches) && d.batches.length > 0
+                    ? d.batches.map((b) => b?.batchNumber || b).join(", ")
+                    : d.batch?.batchNumber || "—",
                 Carrier: d.carrier || "—",
                 "Tracking ref": d.trackingNumber || "—",
                 Status: d.status || "DISPATCHED",
@@ -1234,8 +1236,8 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                     ) : isDispatch ? (
                         <>
                             <label className="form-field"><span>Dispatch number</span><input value={dispatchNumber} onChange={(e) => setDispatchNumber(e.target.value)} placeholder="e.g. DSP-2401" required disabled={submitting} /></label>
-                            <label className="form-field"><span>Corporate order</span><select value={orderId} onChange={(e) => setOrderId(e.target.value)} required disabled={submitting}><option value="">Select an order</option>{refOrders.map((o) => <option key={o._id} value={o._id}>{o.orderNumber} — {o.buyerName}</option>)}</select></label>
-                            <label className="form-field form-full"><span>Product batch</span><select value={batchId} onChange={(e) => setBatchId(e.target.value)} required disabled={submitting}><option value="">Select a batch</option>{refBatches.map((b) => <option key={b._id} value={b._id}>{b.batchNumber}</option>)}</select></label>
+                            <label className="form-field"><span>Corporate order</span><select value={orderId} onChange={(e) => { setOrderId(e.target.value); setBatchId(""); }} required disabled={submitting}><option value="">Select a ready-to-ship order</option>{refOrders.filter((o) => o.status === "READY_TO_SHIP").map((o) => <option key={o._id} value={o._id}>{o.orderNumber} — {o.buyerName}</option>)}</select></label>
+                            <label className="form-field form-full"><span>Product batch</span><select value={batchId} onChange={(e) => setBatchId(e.target.value)} required disabled={submitting}><option value="">Select an approved batch</option>{refBatches.filter((b) => b.status === "APPROVED" && (!orderId || String(b.order?._id || b.order) === String(orderId))).map((b) => <option key={b._id} value={b._id}>{b.batchNumber}</option>)}</select></label>
                             <label className="form-field"><span>Carrier</span><input value={carrier} onChange={(e) => setCarrier(e.target.value)} placeholder="e.g. Blue Dart" required disabled={submitting}/></label>
                             <label className="form-field"><span>Tracking number</span><input value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} placeholder="e.g. GRY-240801" required disabled={submitting}/></label>
                         </>
