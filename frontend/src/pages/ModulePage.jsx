@@ -1018,8 +1018,8 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
     const [checkName, setCheckName] = useState("Visual & finish check");
     const [checkPassed, setCheckPassed] = useState(true);
 
-    const [attDate, setAttDate] = useState(new Date().toISOString().slice(0, 10));
-    const [attStatus, setAttStatus] = useState("PRESENT");
+    const [attDate, setAttDate] = useState(editingItem?.date ? String(editingItem.date).slice(0, 10) : new Date().toISOString().slice(0, 10));
+    const [attStatus, setAttStatus] = useState(editingItem?.status || "PRESENT");
     const [completedUnits, setCompletedUnits] = useState(editingItem?.completedUnits ?? 0);
 
     const [carrier, setCarrier] = useState("Blue Dart");
@@ -1223,7 +1223,7 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                         <>
                             <label className="form-field form-full"><span>Artisan</span><select value={artisanId} onChange={(e) => setArtisanId(e.target.value)} required disabled={submitting}><option value="">Select an artisan</option>{refArtisans.map((a) => <option key={a._id} value={a._id}>{a.name}</option>)}</select></label>
                             <label className="form-field"><span>Date</span><input type="date" value={attDate} onChange={(e) => setAttDate(e.target.value)} required disabled={submitting}/></label>
-                            <label className="form-field"><span>Status</span><select value={attStatus} onChange={(e) => setAttStatus(e.target.value)} disabled={submitting}><option value="PRESENT">PRESENT</option><option value="HALF_DAY">HALF_DAY</option><option value="ABSENT">ABSENT</option><option value="LEAVE">LEAVE</option></select></label>
+                            <label className="form-field"><span>Status</span><select value={attStatus} onChange={(e) => setAttStatus(e.target.value)} disabled={submitting}><option value="PRESENT">PRESENT</option><option value="ABSENT">ABSENT</option><option value="LEAVE">LEAVE</option></select></label>
                             <label className="form-field"><span>Completed units</span><input type="number" min="0" step="1" value={completedUnits} onChange={(e) => setCompletedUnits(e.target.value)} required disabled={submitting}/></label>
                             <label className="form-field"><span>Notes (optional)</span><input value={procNotes} onChange={(e) => setProcNotes(e.target.value)} placeholder="Optional notes" disabled={submitting}/></label>
                         </>
