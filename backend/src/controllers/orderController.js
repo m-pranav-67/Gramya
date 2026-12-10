@@ -99,13 +99,16 @@ const approveAllocation = asyncHandler(async (req, res) => {
   }
   const order = await CorporateOrder.findOne(allocationScope);
   if (!order) throw new AppError("Order not found.", 404);
-  if (!order.cluster && req.user.role === "CLUSTER_MANAGER") {
-    order.cluster = req.user.cluster;
-  } else if (!order.cluster && body.cluster && req.user.role === "SUPER_ADMIN") {
+  if (req.user.role === "CLUSTER_MANAGER") {
+    if (body.cluster && String(body.cluster) !== String(req.user.cluster)) {
+      throw new AppError("You may only approve allocations for your assigned cluster.", 403);
+    }
+    if (!order.cluster) {
+      order.cluster = req.user.cluster;
+    }
+  } else if (body.cluster && req.user.role === "SUPER_ADMIN") {
     if (!(await Cluster.exists({ _id: body.cluster }))) throw new AppError("Cluster not found.", 404);
     order.cluster = body.cluster;
-  } else if (body.cluster && String(body.cluster) !== String(order.cluster)) {
-    throw new AppError("Order cluster cannot be changed during allocation approval.", 400);
   }
   if (!order.cluster) throw new AppError("A cluster must be assigned before allocation approval.", 400);
   if (!["SUBMITTED", "PLANNING"].includes(order.status)) {
