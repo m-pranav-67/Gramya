@@ -24,6 +24,7 @@
 * { box-sizing: border-box; }
 
 body {
+  font-size: 15px;
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
@@ -647,7 +648,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .copilot-conversation { display: flex; flex-direction: column; gap: 18px; flex: 1; padding: 17px 17px 5px; overflow-y: auto; }
 .assistant-welcome, .assistant-message { display: flex; align-items: flex-start; gap: 9px; }
 .assistant-avatar { width: 26px; height: 26px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 8px; color: var(--forest); background: #edf3eb; }
-.assistant-welcome-content, .assistant-message-body { min-width: 0; flex: 1; }
+.assistant-welcome-content, .assistant-message-body {
+  font-size: 15px; min-width: 0; flex: 1; }
 .message-time { display: block; margin: 2px 0 6px; color: #8f978e; font-size: 7px; font-weight: 750; letter-spacing: .5px; }
 .assistant-welcome-content > p, .assistant-message-body > p { max-width: 610px; margin: 0; color: #606a61; font-size: 9px; line-height: 1.65; }
 .welcome-capabilities { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
@@ -1162,5 +1164,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .sidebar, .topbar, .app-footer, .page-actions, .orders-toolbar, .copilot-compose, .feasibility-approval-bar { display: none !important; }
   .app-shell { display: block; }
   .main-content { max-width: none; padding: 0; }
-  body { background: #fff; }
+  body {
+  font-size: 15px; background: #fff; }
 }

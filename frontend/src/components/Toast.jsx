@@ -5,7 +5,12 @@ export function ToastProvider({ children }) {
     const [messages, setMessages] = useState([]);
     const toast = useCallback((message, kind = "success") => {
         const id = Date.now() + Math.random();
-        setMessages((current) => [...current, { id, message, kind }]);
+        setMessages((current) => {
+            if (current.some((m) => m.message === message && m.kind === kind)) {
+                return current;
+            }
+            return [...current, { id, message, kind }];
+        });
     }, []);
     useEffect(() => {
         if (!messages.length)

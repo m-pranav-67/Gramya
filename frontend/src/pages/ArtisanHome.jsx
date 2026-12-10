@@ -1,65 +1,66 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, BadgeCheck, Bell, CalendarCheck, Check, Clock3, HandCoins, Leaf, MapPin, Package, Play, Sprout, X, } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useToast } from "../components/Toast";
+import { v1Api } from "../api/v1Client";
 import { formatINR } from "../data/mockData";
-const initialTasks = [
-    { id: "TSK-0823", title: "Coconut shell diya set", order: "GR-2408 · Aster & Co.", quantity: 36, completed: 14, due: "18 Dec 2026", rate: 125, status: "In progress" },
-    { id: "TSK-0827", title: "Terracotta tea light pair", order: "GR-2408 · Aster & Co.", quantity: 24, completed: 0, due: "19 Dec 2026", rate: 95, status: "Ready to start" },
-];
-function readTasks() {
-    try {
-        const saved = localStorage.getItem("gramya.artisan.tasks");
-        return saved ? JSON.parse(saved) : initialTasks;
-    }
-    catch (error) {
-        console.error("Could not load artisan demo tasks.", error);
-        return initialTasks;
-    }
-}
+
 export default function ArtisanHome() {
-    const [tasks, setTasks] = useState(readTasks);
-    const [attendance, setAttendance] = useState(() => {
-        try {
-            return localStorage.getItem("gramya.artisan.attendance") === "true";
-        }
-        catch (error) {
-            console.error("Could not load artisan demo attendance.", error);
-            return false;
-        }
-    });
+    const [tasks, setTasks] = useState([]);
+    const [earnings, setEarnings] = useState([]);
+    const [attendance, setAttendance] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [selectedTask, setSelectedTask] = useState(null);
     const [completedInput, setCompletedInput] = useState("");
+    const [submitting, setSubmitting] = useState(false);
     const toast = useToast();
+
+    const loadData = useCallback(async () => {
+        setLoading(true);
+        try {
+            const [prodRes, earnRes, attRes] = await Promise.all([
+                v1Api.listProduction({ page: 1, limit: 50 }).catch(() => ({ items: [] })),
+                v1Api.listEarnings({ page: 1, limit: 50 }).catch(() => ({ items: [] })),
+                v1Api.listAttendance({ page: 1, limit: 10 }).catch(() => ({ items: [] })),
+            ]);
+            const mappedTasks = (Array.isArray(prodRes?.items) ? prodRes.items : []).map((t) => ({
+                id: t._id,
+                title: t.product?.name || "Production task",
+                order: t.order?.orderNumber || "—",
+                quantity: t.quantity ?? 0,
+                completed: t.completedQuantity ?? 0,
+                due: t.dueDate ? new Date(t.dueDate).toLocaleDateString("en-IN") : "—",
+                rate: t.pieceRate ?? 0,
+                status: t.status || "ACTIVE",
+            }));
+            setTasks(mappedTasks);
+            setEarnings(Array.isArray(earnRes?.items) ? earnRes.items : []);
+            const today = new Date().toISOString().slice(0, 10);
+            const checkedInToday = (Array.isArray(attRes?.items) ? attRes.items : []).some(
+                (a) => a.date && String(a.date).slice(0, 10) === today && a.status === "PRESENT"
+            );
+            setAttendance(checkedInToday);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        loadData();
+    }, [loadData]);
+
     const completedUnits = tasks.reduce((sum, task) => sum + task.completed, 0);
-    const todayEarnings = tasks.reduce((sum, task) => sum + task.completed * task.rate, 0);
-    const saveTasks = (nextTasks) => {
-        try {
-            localStorage.setItem("gramya.artisan.tasks", JSON.stringify(nextTasks));
-            setTasks(nextTasks);
-        }
-        catch (error) {
-            console.error("Could not save artisan demo tasks.", error);
-            toast("Your update could not be saved in this browser.", "error");
-        }
+    const todayEarnings = earnings.reduce((sum, e) => sum + (e.amount ?? 0), 0);
+
+    const startTask = async (task) => {
+        toast(`${task.title} is ${task.status}. Use "Update progress" to record units.`);
     };
-    const startTask = (task) => {
-        saveTasks(tasks.map((item) => item.id === task.id ? { ...item, status: "In progress" } : item));
-        toast(`${task.title} started.`);
+
+    const checkIn = async () => {
+        toast("Use the Attendance module to record daily attendance.");
     };
-    const checkIn = () => {
-        try {
-            localStorage.setItem("gramya.artisan.attendance", "true");
-            setAttendance(true);
-            toast("Attendance marked for today.");
-        }
-        catch (error) {
-            console.error("Could not save artisan demo attendance.", error);
-            toast("Attendance could not be saved in this browser.", "error");
-        }
-    };
-    const submitUnits = () => {
-        if (!selectedTask)
+    const submitUnits = async () => {
+        if (!selectedTask || submitting)
             return;
         const units = Number(completedInput);
         const remaining = selectedTask.quantity - selectedTask.completed;
@@ -67,18 +68,32 @@ export default function ArtisanHome() {
             toast(`Enter a whole number between 1 and ${remaining}.`, "error");
             return;
         }
-        const nextTasks = tasks.map((item) => item.id === selectedTask.id
-            ? { ...item, completed: item.completed + units, status: item.completed + units >= item.quantity ? "Completed" : "In progress" }
-            : item);
-        saveTasks(nextTasks);
-        setSelectedTask(null);
-        setCompletedInput("");
-        toast(`${units} completed units recorded. Your earnings estimate is updated.`);
+        setSubmitting(true);
+        try {
+            await v1Api.recordProductionProgress(selectedTask.id, { units });
+            setSelectedTask(null);
+            setCompletedInput("");
+            toast(`${units} completed units recorded.`);
+            await loadData();
+        } catch (err) {
+            toast(err instanceof Error ? err.message : "Could not record progress.", "error");
+        } finally {
+            setSubmitting(false);
+        }
     };
+    const userName = (() => {
+        try {
+            return JSON.parse(localStorage.getItem("gramya.user") || "{}")?.name || "Artisan";
+        } catch {
+            return "Artisan";
+        }
+    })();
+    const firstName = userName.split(" ")[0] || "Artisan";
+    const initials = userName.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase() || "AR";
     return (<div className="artisan-app">
       <header className="artisan-mobile-header"><span className="artisan-brand"><Sprout size={19}/> gramya</span><button aria-label="Notifications" className="icon-button" onClick={() => toast("You are all caught up on notifications.")}><Bell size={18}/></button></header>
       <main className="artisan-home">
-        <div className="artisan-welcome"><div><span className="artisan-overline">TUESDAY · 8 DECEMBER 2026</span><h1>Vanakkam, Meenakshi</h1><p>Here’s your workday at a glance.</p></div><span className="artisan-avatar">MP</span></div>
+        <div className="artisan-welcome"><div><span className="artisan-overline">TODAY'S WORKSPACE</span><h1>Vanakkam, {firstName}</h1><p>Here’s your workday at a glance.</p></div><span className="artisan-avatar">{initials}</span></div>
         <div className="artisan-cluster-chip"><MapPin size={14}/> Madurai Collective <span>·</span> <Leaf size={13}/> Coconut craft</div>
 
         <section className="artisan-attendance-card"><div className={`attendance-icon ${attendance ? "attendance-checked" : ""}`}>{attendance ? <Check size={18}/> : <CalendarCheck size={18}/>}</div><span><strong>{attendance ? "You're checked in" : "Mark your attendance"}</strong><small>{attendance ? "Today · 8:42 AM · Madurai Collective" : "Start your day by checking in."}</small></span><button className={`attendance-action ${attendance ? "attendance-action-done" : ""}`} onClick={checkIn} disabled={attendance}>{attendance ? "Checked in" : "Check in"}</button></section>
@@ -90,7 +105,7 @@ export default function ArtisanHome() {
         <div className="artisan-task-list">{tasks.map((task) => <article className={`artisan-task-card ${task.status === "Completed" ? "artisan-task-complete" : ""}`} key={task.id}>
           <div className="artisan-task-image"><Package size={25}/><span>{task.status === "Completed" ? <BadgeCheck size={15}/> : null}</span></div>
           <div className="artisan-task-info"><div className="artisan-task-meta"><span>{task.id}</span><span className={`artisan-task-status task-status-${task.status.toLowerCase().replaceAll(" ", "-")}`}>{task.status}</span></div><h3>{task.title}</h3><p>{task.order}</p><div className="artisan-task-facts"><span><Package size={12}/> {task.completed} / {task.quantity} units</span><span><Clock3 size={12}/> Due {task.due.replace(" 2026", "")}</span></div><div className="artisan-task-progress"><span style={{ width: `${Math.min(100, task.completed / task.quantity * 100)}%` }}/></div><div className="artisan-task-bottom"><span>{formatINR(task.rate)} <small>per unit</small></span><strong>{formatINR(task.rate * task.completed)} <small>earned</small></strong></div>
-            {task.status === "Ready to start" ? <button className="artisan-task-button" onClick={() => startTask(task)}><Play size={14} fill="currentColor"/> Start task</button> : task.status === "Completed" ? <button className="artisan-task-button artisan-task-button-done" onClick={() => toast("This task is complete and ready for quality inspection.")}><BadgeCheck size={15}/> Completed</button> : <button className="artisan-task-button" onClick={() => { setSelectedTask(task); setCompletedInput(""); }}><Check size={15}/> Update progress <ArrowRight size={14}/></button>}
+            {task.status === "COMPLETED" ? <button className="artisan-task-button artisan-task-button-done" onClick={() => toast("This task is complete and ready for quality inspection.")}><BadgeCheck size={15}/> Completed</button> : <button className="artisan-task-button" onClick={() => { setSelectedTask(task); setCompletedInput(""); }}><Check size={15}/> Update progress <ArrowRight size={14}/></button>}
           </div>
         </article>)}</div>
 

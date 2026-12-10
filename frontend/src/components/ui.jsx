@@ -23,8 +23,9 @@ export function Panel({ title, subtitle, action, children, className = "", }) {
     </section>);
 }
 export function StatusBadge({ status }) {
-    const normalized = status.toLowerCase().replaceAll(" ", "-");
-    return <span className={`status-badge status-${normalized}`}>{status}</span>;
+    const safeStatus = status ? String(status) : "UNKNOWN";
+    const normalized = safeStatus.toLowerCase().replaceAll(" ", "-");
+    return <span className={`status-badge status-${normalized}`}>{safeStatus}</span>;
 }
 export function KpiCard({ label, value, change, trend = "up", icon, tone = "green", note, }) {
     return (<article className="kpi-card">

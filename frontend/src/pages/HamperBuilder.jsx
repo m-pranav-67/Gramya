@@ -1,28 +1,57 @@
-import { useMemo, useState } from "react";
-import { ArrowRight, Check, ChevronDown, CirclePlus, Gift, Leaf, Minus, Package, Plus, Recycle, RotateCcw, ShoppingBag, Sparkles, Trash2, } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowRight, Check, ChevronDown, CirclePlus, Gift, Leaf, Minus, Package, Plus, Recycle, RefreshCw, RotateCcw, ShoppingBag, Sparkles, Trash2, } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { PageHeader, Panel } from "../components/ui";
 import { useToast } from "../components/Toast";
-import { formatINR, products, readStoredOrders, saveOrders } from "../data/mockData";
+import { v1Api } from "../api/v1Client";
+import { formatINR } from "../data/mockData";
 const packagingChoices = [
     { name: "Recycled kraft keepsake box", price: 180, note: "Recycled paper · natural jute tie" },
     { name: "Handwoven palm basket", price: 420, note: "Palm leaf · reusable storage" },
     { name: "Cotton drawstring gift bag", price: 120, note: "Handloom cotton · reusable" },
 ];
 export default function HamperBuilderPage() {
-    const [lines, setLines] = useState([
-        { productId: "PRD-01", quantity: 1 },
-        { productId: "PRD-03", quantity: 2 },
-        { productId: "PRD-08", quantity: 1 },
-    ]);
+    const [products, setProducts] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [submitting, setSubmitting] = useState(false);
+    const [lines, setLines] = useState([]);
     const [packaging, setPackaging] = useState(packagingChoices[0].name);
-    const [hamperCount, setHamperCount] = useState(1000);
+    const [hamperCount, setHamperCount] = useState(100);
     const [buyer, setBuyer] = useState("Aster & Co.");
     const [message, setMessage] = useState("A little craft. A lasting impact.");
     const [brandMark, setBrandMark] = useState(true);
     const [category, setCategory] = useState("All products");
     const navigate = useNavigate();
     const toast = useToast();
+
+    const loadProducts = useCallback(async () => {
+        setLoading(true);
+        setError("");
+        try {
+            const data = await v1Api.listProducts({ page: 1, limit: 100 });
+            const items = (Array.isArray(data?.items) ? data.items : [])
+                .filter((p) => p.isActive !== false)
+                .map((p) => ({
+                    id: p._id,
+                    name: p.name,
+                    category: p.category || "Handicraft",
+                    price: p.unitPrice ?? p.unitSellingPrice ?? 0,
+                }));
+            setProducts(items);
+            if (items.length > 0 && lines.length === 0) {
+                setLines([{ productId: items[0].id, quantity: 1 }]);
+            }
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Failed to load products.");
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        loadProducts();
+    }, [loadProducts]);
     const selectedPackaging = packagingChoices.find((item) => item.name === packaging) ?? packagingChoices[0];
     const hamperSubtotal = useMemo(() => lines.reduce((total, line) => {
         const product = products.find((item) => item.id === line.productId);
@@ -44,7 +73,8 @@ export default function HamperBuilderPage() {
             .map((line) => line.productId === productId ? { ...line, quantity: line.quantity + delta } : line)
             .filter((line) => line.quantity > 0));
     };
-    const createOrder = () => {
+    const createOrder = async () => {
+        if (submitting) return;
         if (!buyer.trim()) {
             toast("Add a corporate buyer before creating the order.", "error");
             return;
@@ -53,28 +83,27 @@ export default function HamperBuilderPage() {
             toast("Add at least one handcrafted product to the hamper.", "error");
             return;
         }
-        const savedOrders = readStoredOrders();
-        const nextOrder = {
-            id: `GR-${String(Date.now()).slice(-4)}`,
-            buyer: buyer.trim(),
-            title: "Custom artisan gift hamper",
-            quantity: hamperCount,
-            value: orderTotal,
-            due: "23 Dec 2026",
-            status: "Planning",
-            risk: "Medium",
-            progress: 0,
-        };
+        setSubmitting(true);
         try {
-            saveOrders([nextOrder, ...savedOrders]);
-            localStorage.setItem(`gramya.hamper.${nextOrder.id}`, JSON.stringify({
-                lines, packaging, brandMark, message, unitPrice,
-            }));
-            toast(`Hamper order ${nextOrder.id} added to corporate orders.`);
+            const orderNumber = `ORD-HB-${String(Date.now()).slice(-4)}`;
+            const payload = {
+                orderNumber,
+                buyerName: buyer.trim(),
+                lineItems: lines.map((line) => ({
+                    product: line.productId,
+                    quantity: Math.max(1, Number(line.quantity) * Number(hamperCount)),
+                })),
+                dueDate: "2026-12-30",
+                notes: `Custom hamper (${selectedPackaging.name})${message ? ` · ${message}` : ""}`,
+            };
+            await v1Api.createOrder(payload);
+            toast(`Hamper order ${orderNumber} created successfully.`);
             navigate("/orders");
         }
-        catch (error) {
-            toast(error instanceof Error ? error.message : "The hamper order could not be saved.", "error");
+        catch (err) {
+            toast(err instanceof Error ? err.message : "The hamper order could not be saved.", "error");
+        } finally {
+            setSubmitting(false);
         }
     };
     return (<div className="page hamper-page">
