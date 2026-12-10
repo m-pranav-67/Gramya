@@ -3,6 +3,12 @@ import { ArrowRight, ArrowUp, CircleAlert, ClipboardCheck, FileText, Leaf, Packa
 import { Link, useNavigate } from "react-router-dom";
 import { PageHeader } from "../components/ui";
 import { kalai360Api } from "../integration/kalai360/kalai360Api";
+import { BRAND_NAME } from "../config/branding";
+const orders = [];
+const materials = [];
+const activity = [];
+const clusterPerformance = [];
+const artisans = [];
 const suggestedQuestions = [
     "Which orders are at risk?",
     "What materials need procurement?",
@@ -36,7 +42,7 @@ function answerQuestion(question) {
         };
     }
     if (prompt.includes("capacity") || prompt.includes("cluster") || prompt.includes("unused")) {
-        const lowest = [...clusterPerformance].sort((a, b) => a.capacity - b.capacity)[0];
+        const lowest = [...clusterPerformance].sort((a, b) => a.capacity - b.capacity)[0] || { name: "No cluster", capacity: 0 };
         return {
             text: `${lowest.name} currently has the lowest simulated utilisation at ${lowest.capacity}%. It is a good candidate for additional palm-weaving and textile tasks, subject to a skill and availability check. The feasibility plan already distributes the flagship work across all three clusters rather than overloading one group.`,
             source: "Cluster Capacity · Demo planning data",
@@ -78,8 +84,8 @@ export default function CopilotPage() {
                 {
                     id: Date.now() + 1,
                     role: "assistant",
-                    text: result?.answer || "No response received from KALAI360 Copilot.",
-                    source: result?.provider ? `KALAI360 · ${result.provider}` : "KALAI360 AI Copilot",
+                    text: result?.answer || `No response received from ${BRAND_NAME} Copilot.`,
+                    source: result?.provider ? `${BRAND_NAME} · ${result.provider}` : `${BRAND_NAME} AI Copilot`,
                 },
             ]);
         } catch (err) {
@@ -88,7 +94,7 @@ export default function CopilotPage() {
                 {
                     id: Date.now() + 1,
                     role: "assistant",
-                    text: err instanceof Error ? err.message : "Unable to reach KALAI360 Copilot.",
+                    text: err instanceof Error ? err.message : `Unable to reach ${BRAND_NAME} Copilot.`,
                     source: "Error",
                 },
             ]);

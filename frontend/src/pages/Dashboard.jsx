@@ -157,7 +157,7 @@ export default function Dashboard({ role }) {
 
     <div className="dashboard-kpis">
       <KpiCard label="Active orders" value={loading ? "…" : String(activeOrdersCount)} change={`${orders.length} total`} icon={<BriefcaseBusiness size={17} />} tone="green" />
-      <KpiCard label="Order pipeline" value={loading ? "…" : formatINR(totalOrderValue, true)} change="MongoDB Atlas" icon={<Package size={17} />} tone="sand" note={`across ${activeClustersCount} clusters`} />
+      <KpiCard label="Order pipeline" value={loading ? "…" : formatINR(totalOrderValue, true)} change="Live" icon={<Package size={17} />} tone="sand" note={`across ${activeClustersCount} clusters`} />
       <KpiCard label="Artisan workforce" value={loading ? "…" : String(artisansCount)} change="Active directory" icon={<Users size={17} />} tone="sage" />
       <KpiCard label="Active clusters" value={loading ? "…" : String(activeClustersCount)} change="Operational collectives" icon={<Check size={17} />} tone="green" />
       <KpiCard label="Low-stock materials" value={loading ? "…" : String(lowMaterials).padStart(2, "0")} trend="down" change="Needs review" icon={<Boxes size={17} />} tone="sand" />

@@ -1,5 +1,6 @@
 const { Type } = require('@google/genai');
 const CorporateOrder = require('../../../models/CorporateOrder');
+const ProductionTask = require('../../../models/ProductionTask');
 const Cluster = require('../../../models/Cluster');
 const Artisan = require('../../../models/Artisan');
 const Inventory = require('../../../models/Inventory');
@@ -141,6 +142,11 @@ const functionDeclarations = [
     },
   },
   {
+    name: 'getProductionStatus',
+    description: 'Get current production tasks, completed vs planned units, and status breakdown.',
+    parameters: { type: Type.OBJECT, properties: {} },
+  },
+  {
     name: 'getOperationalSummary',
     description: 'Get a combined summary of orders, cluster capacity, and material shortages.',
     parameters: { type: Type.OBJECT, properties: {} },
@@ -202,9 +208,62 @@ async function getArtisanAvailability(args, deps = {}) {
 
 async function getCorporateOrderStatus(args = {}, deps = {}) {
   const OrderModel = deps.CorporateOrder || CorporateOrder;
-  const query = args.orderId ? { orderId: args.orderId } : {};
-  const orders = deps.orders || (await OrderModel.find(query).limit(20).lean());
+  const query = args.orderId
+    ? { $or: [{ orderId: args.orderId }, { orderNumber: args.orderId }] }
+    : {};
+  const rawOrders = deps.orders || (await OrderModel.find(query).sort({ createdAt: -1 }).limit(20).lean());
+  const orders = rawOrders.map((o) => {
+    const lineItemsQty = Array.isArray(o.lineItems)
+      ? o.lineItems.reduce((sum, li) => sum + (Number(li.quantity) || 0), 0)
+      : 0;
+    const totalQuantity = o.quantity ?? lineItemsQty;
+    const displayOrderId = o.orderNumber || o.orderId || String(o._id || 'UNKNOWN');
+    return {
+      ...o,
+      displayOrderId,
+      totalQuantity,
+      buyer: o.buyerName || o.clientName || 'N/A',
+    };
+  });
   return { orders };
+}
+
+async function getProductionStatus(args = {}, deps = {}) {
+  const TaskModel = deps.ProductionTask || ProductionTask;
+  const rawTasks =
+    deps.productionTasks ||
+    (await TaskModel.find({})
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .populate('order', 'orderNumber orderId')
+      .populate('cluster', 'name')
+      .lean());
+  const byStatus = {};
+  let totalPlannedUnits = 0;
+  let totalCompletedUnits = 0;
+  const tasks = rawTasks.map((t) => {
+    const status = t.status || 'UNKNOWN';
+    byStatus[status] = (byStatus[status] || 0) + 1;
+    const qty = Number(t.quantity) || 0;
+    const completed = Number(t.completedQuantity) || 0;
+    totalPlannedUnits += qty;
+    totalCompletedUnits += completed;
+    return {
+      id: String(t._id || ''),
+      orderNumber: t.order?.orderNumber || t.order?.orderId || 'N/A',
+      clusterName: t.cluster?.name || 'Unassigned',
+      quantity: qty,
+      completedQuantity: completed,
+      status,
+    };
+  });
+  return {
+    totalTasks: tasks.length,
+    totalPlannedUnits,
+    totalCompletedUnits,
+    byStatus,
+    tasks: tasks.slice(0, 10),
+  };
 }
 
 async function getOperationalSummary(args, deps = {}) {
@@ -236,6 +295,7 @@ const toolExecutors = {
   getClusterCapacity,
   getArtisanAvailability,
   getCorporateOrderStatus,
+  getProductionStatus,
   getOperationalSummary,
 };
 

@@ -4,8 +4,21 @@ const User = require("../models/User");
 const AppError = require("../utils/AppError");
 const Cluster = require("../models/Cluster");
 
+const COOKIE_NAME = "gramya_token";
+
+function cookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 12 * 60 * 60 * 1000,
+  };
+}
+
 const registerUser = asyncHandler(async (req, res) => {
   const result = await register(req.body || {});
+  res.cookie(COOKIE_NAME, result.token, cookieOptions());
   res.status(201).json({
     success: true,
     message: "Account created successfully.",
@@ -15,10 +28,25 @@ const registerUser = asyncHandler(async (req, res) => {
 
 const loginUser = asyncHandler(async (req, res) => {
   const result = await login(req.body || {});
+  res.cookie(COOKIE_NAME, result.token, cookieOptions());
   res.status(200).json({
     success: true,
     message: "Signed in successfully.",
     data: result,
+  });
+});
+
+const logoutUser = asyncHandler(async (req, res) => {
+  res.clearCookie(COOKIE_NAME, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+  });
+  res.status(200).json({
+    success: true,
+    message: "Signed out successfully.",
+    data: null,
   });
 });
 
@@ -53,4 +81,4 @@ const createManagedUser = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { createManagedUser, getCurrentUser, loginUser, registerUser };
+module.exports = { createManagedUser, getCurrentUser, loginUser, logoutUser, registerUser };

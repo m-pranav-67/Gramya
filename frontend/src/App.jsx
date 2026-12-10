@@ -1,6 +1,7 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import AppShell, { hasRoleAccess } from "./components/AppShell";
+import { v1Api } from "./api/v1Client";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const OrdersPage = lazy(() => import("./pages/Orders"));
@@ -29,9 +30,18 @@ function PageLoading() {
   return <div className="page-loading" role="status"><span className="loading-dot" />Loading workspace...</div>;
 }
 
-function ProtectedRoute({ children }) {
-  const token = localStorage.getItem("gramya.token");
-  if (!isTokenValid(token)) {
+const ROLE_LABELS = {
+  SUPER_ADMIN: "Super Admin",
+  CLUSTER_MANAGER: "Cluster Manager",
+  QUALITY_INSPECTOR: "Quality Inspector",
+  PROCUREMENT_MANAGER: "Procurement Manager",
+  ARTISAN: "Artisan",
+  CORPORATE_BUYER: "Corporate Buyer",
+};
+
+function ProtectedRoute({ role, checkingAuth, children }) {
+  if (checkingAuth) return <PageLoading />;
+  if (!role) {
     localStorage.removeItem("gramya.token");
     localStorage.removeItem("gramya.role");
     return <Navigate to="/login" replace />;
@@ -47,17 +57,41 @@ function RoleGate({ role, path, children }) {
 }
 
 export default function App() {
-  const [role, setRole] = useState(() => {
-    const token = localStorage.getItem("gramya.token");
-    if (!isTokenValid(token)) return "";
-    return localStorage.getItem("gramya.role") ?? "";
-  });
+  const [role, setRole] = useState(() => localStorage.getItem("gramya.role") || "");
+  const [checkingAuth, setCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    v1Api.getCurrentUser()
+      .then((data) => {
+        if (cancelled) return;
+        const user = data?.user;
+        if (user?.role) {
+          const displayRole = ROLE_LABELS[user.role] || user.role;
+          setRole(displayRole);
+          localStorage.setItem("gramya.role", displayRole);
+          localStorage.setItem("gramya.user", JSON.stringify(user));
+        } else {
+          setRole("");
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setRole("");
+        localStorage.removeItem("gramya.role");
+        localStorage.removeItem("gramya.user");
+      })
+      .finally(() => {
+        if (!cancelled) setCheckingAuth(false);
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<Suspense fallback={<PageLoading />}><LoginPage onLogin={setRole} /></Suspense>} />
-      <Route element={<ProtectedRoute><AppShell role={role} onRoleChange={setRole} /></ProtectedRoute>}>
+      <Route element={<ProtectedRoute role={role} checkingAuth={checkingAuth}><AppShell role={role} onRoleChange={setRole} /></ProtectedRoute>}>
         <Route path="/dashboard" element={<RoleGate role={role} path="/dashboard"><Suspense fallback={<PageLoading />}><Dashboard role={role} /></Suspense></RoleGate>} />
         <Route path="/orders" element={<RoleGate role={role} path="/orders"><Suspense fallback={<PageLoading />}><OrdersPage buyerOnly={role === "Corporate Buyer"} /></Suspense></RoleGate>} />
         <Route path="/feasibility" element={<RoleGate role={role} path="/feasibility"><Suspense fallback={<PageLoading />}><FeasibilityPage /></Suspense></RoleGate>} />

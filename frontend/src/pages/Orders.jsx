@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp, ArrowUpWideNarrow, ArrowUpDown, ArrowUpRight, Chevr
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { formatINR, formatNumber } from "../data/mockData";
 import { v1Api } from "../api/v1Client";
+import { exportToExcel } from "../utils/excelExport";
 import { useToast } from "../components/Toast";
 import { PageHeader, StatusBadge } from "../components/ui";
 
@@ -201,18 +202,24 @@ export default function OrdersPage({ buyerOnly = false }) {
 
   const exportCsv = () => {
     const header = "Order ID,Buyer,Description,Quantity,Value,Deadline,Status";
-    const rows = visibleOrders.map((order) =>
-      [order.id, order.buyer, order.title, order.quantity, order.value, order.due, order.status]
-        .map((value) => `"${String(value).replaceAll('"', '""')}"`)
-        .join(",")
-    );
-    const url = URL.createObjectURL(new Blob([[header, ...rows].join("\n")], { type: "text/csv" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "gramya-orders.csv";
-    anchor.click();
-    URL.revokeObjectURL(url);
-    toast(`Exported ${visibleOrders.length} orders to CSV.`);
+    try {
+      exportToExcel({
+        rows: visibleOrders.map((order) => ({
+          Order: order.id,
+          Buyer: order.buyer,
+          Title: order.title,
+          Quantity: order.quantity,
+          "Value (INR)": order.value,
+          Due: order.due,
+          Status: order.status,
+        })),
+        moduleName: "Orders",
+        sheetName: "Orders",
+      });
+      toast(`Exported ${visibleOrders.length} orders to Excel (.xlsx).`);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to export orders.", "error");
+    }
   };
 
   const toggleSort = (field) => {

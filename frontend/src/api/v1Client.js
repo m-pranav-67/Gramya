@@ -1,28 +1,16 @@
 const API_BASE = import.meta?.env?.VITE_API_BASE_URL || "http://localhost:5000";
 
-function getAuthToken() {
-  try {
-    return localStorage.getItem("gramya.token") || "";
-  } catch {
-    return "";
-  }
-}
-
 async function requestV1(path, options = {}) {
-  const token = getAuthToken();
   const headers = {
     "Content-Type": "application/json",
     ...(options.headers || {}),
   };
 
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
   let res;
   try {
     res = await fetch(`${API_BASE}${path}`, {
       ...options,
+      credentials: "include",
       headers,
     });
   } catch {
@@ -57,6 +45,13 @@ export const v1Api = {
     requestV1("/api/v1/auth/register", {
       method: "POST",
       body: JSON.stringify({ name, email, password, role }),
+    }),
+
+  getCurrentUser: () => requestV1("/api/v1/auth/me"),
+
+  logout: () =>
+    requestV1("/api/v1/auth/logout", {
+      method: "POST",
     }),
 
   createManagedUser: (payload) =>

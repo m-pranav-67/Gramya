@@ -97,7 +97,7 @@ export default function HamperBuilderPage() {
                 notes: `Custom hamper (${selectedPackaging.name})${message ? ` · ${message}` : ""}`,
             };
             await v1Api.createOrder(payload);
-            toast(`Hamper order ${orderNumber} created in MongoDB Atlas.`);
+            toast(`Hamper order ${orderNumber} created successfully.`);
             navigate("/orders");
         }
         catch (err) {

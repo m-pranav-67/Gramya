@@ -25,6 +25,7 @@ function createApp(options = {}) {
 
   app.disable("x-powered-by");
   app.use(cors({
+    credentials: true,
     origin(origin, callback) {
       if (!origin || !clientUrl || origin === clientUrl) return callback(null, true);
       return callback(new AppError("Origin is not allowed by CORS.", 403));

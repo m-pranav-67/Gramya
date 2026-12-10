@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Activity, Archive, ArrowUpRight, Bell, Boxes, BriefcaseBusiness, CalendarDays, ChartNoAxesCombined, ChevronDown, ChevronLeft, CircleHelp, ClipboardCheck, ClipboardList, CreditCard, Factory, FileClock, Flower2, Gauge, Gift, HandCoins, Handshake, House, Leaf, Menu, Package, Search, Settings, Shield, ShoppingBasket, Sparkles, Sprout, Truck, Users, Wallet, X, } from "lucide-react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { clusters } from "../data/mockData";
+import { v1Api } from "../api/v1Client";
 const groups = [
     { label: "Overview", items: [
             { label: "Dashboard", path: "/dashboard", icon: House },
@@ -98,12 +99,15 @@ export default function AppShell({ role, onRoleChange, }) {
         navigate(`/orders?search=${encodeURIComponent(search.trim())}`);
         setMobileOpen(false);
     };
-    const selectRole = (nextRole) => {
-        onRoleChange(nextRole);
-        localStorage.setItem("gramya.role", nextRole);
+    const selectRole = async (nextRole) => {
         setRoleOpen(false);
-        if (!roleItems[nextRole].includes(location.pathname))
-            navigate(roleItems[nextRole][0]);
+        if (nextRole === role) return;
+        await v1Api.logout().catch(() => {});
+        localStorage.removeItem("gramya.token");
+        localStorage.removeItem("gramya.role");
+        localStorage.removeItem("gramya.user");
+        onRoleChange("");
+        navigate("/login", { replace: true, state: { requestedRole: nextRole } });
     };
     return (<div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
       {mobileOpen && (<button className="mobile-backdrop" aria-label="Close navigation" onClick={() => setMobileOpen(false)}/>)}

@@ -19,6 +19,7 @@ export default function LoginPage({ onLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("CORPORATE_BUYER");
+  const [loginRole, setLoginRole] = useState("SUPER_ADMIN");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -58,9 +59,12 @@ export default function LoginPage({ onLogin }) {
       if (!result?.token || !result?.user?.role) {
         throw new Error("Unexpected response from authentication server.");
       }
+      if (mode === "login" && loginRole && result.user.role !== loginRole) {
+        await v1Api.logout().catch(() => {});
+        throw new Error(`Selected role does not match your account role (${ROLE_DISPLAY_MAP[result.user.role] || result.user.role}).`);
+      }
 
       const displayRole = ROLE_DISPLAY_MAP[result.user.role] || result.user.role;
-      localStorage.setItem("gramya.token", result.token);
       localStorage.setItem("gramya.role", displayRole);
       if (result.user) {
         localStorage.setItem("gramya.user", JSON.stringify(result.user));
@@ -150,6 +154,16 @@ export default function LoginPage({ onLogin }) {
                 required
               />
             </label>
+            {mode === "login" && (
+              <label className="form-field form-full">
+                <span>Role</span>
+                <select value={loginRole} onChange={(event) => setLoginRole(event.target.value)} disabled={submitting}>
+                  {Object.entries(ROLE_DISPLAY_MAP).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             {mode === "register" && (
               <label className="form-field form-full">
                 <span>Account role</span>

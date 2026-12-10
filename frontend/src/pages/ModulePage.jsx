@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { PageHeader, Panel, StatusBadge } from "../components/ui";
 import { useToast } from "../components/Toast";
 import { v1Api } from "../api/v1Client";
+import { exportToExcel } from "../utils/excelExport";
 import { activity, artisans, clusterPerformance, formatINR, formatNumber, flagshipRequirements, materials, products, readStoredOrders, totalArtisanEarnings, } from "../data/mockData";
 const moduleLabels = {
     customers: { title: "Customers & buyers", description: "Corporate relationships, order history and buyer preferences.", category: "Business", action: "Add buyer" },
@@ -276,6 +277,9 @@ export default function ModulePage() {
     const [selectedRole, setSelectedRole] = useState(null);
     const [selectedAudit, setSelectedAudit] = useState(null);
     const [selectedSetting, setSelectedSetting] = useState(null);
+    const [selectedCustomer, setSelectedCustomer] = useState(null);
+    const [selectedSupplier, setSelectedSupplier] = useState(null);
+    const [selectedDetail, setSelectedDetail] = useState(null);
     const [submitting, setSubmitting] = useState(false);
 
     const loadApiModule = useCallback(async () => {
@@ -585,7 +589,7 @@ export default function ModulePage() {
         if (moduleId === "products") {
             const activeCount = apiItems.filter((p) => p.isActive !== false).length;
             return [
-                ["Total products", String(apiItems.length), "Synced with MongoDB"],
+                ["Total products", String(apiItems.length), "Active catalog"],
                 ["Active catalogue", String(activeCount), "Available for orders"],
                 ["Categories", String(new Set(apiItems.map((p) => p.category).filter(Boolean)).size), "Distinct craft lines"],
             ];
@@ -594,7 +598,7 @@ export default function ModulePage() {
             const activeCount = apiItems.filter((a) => (a.status || "ACTIVE") === "ACTIVE").length;
             const totalCap = apiItems.reduce((sum, a) => sum + (a.weeklyCapacity || 0), 0);
             return [
-                ["Total artisans", String(apiItems.length), "Synced with MongoDB"],
+                ["Total artisans", String(apiItems.length), "Active directory"],
                 ["Active artisans", String(activeCount), "Available for allocation"],
                 ["Weekly capacity", formatNumber(totalCap), "Combined units / week"],
             ];
@@ -602,7 +606,7 @@ export default function ModulePage() {
         if (moduleId === "clusters") {
             const activeCount = apiItems.filter((c) => c.isActive !== false).length;
             return [
-                ["Total clusters", String(apiItems.length), "Synced with MongoDB"],
+                ["Total clusters", String(apiItems.length), "Active collectives"],
                 ["Active clusters", String(activeCount), "Operational collectives"],
                 ["Regions", String(new Set(apiItems.map((c) => c.region).filter(Boolean)).size), "Geographic coverage"],
             ];
@@ -611,7 +615,7 @@ export default function ModulePage() {
             const lowStock = apiItems.filter((i) => (i.onHand ?? 0) <= (i.reorderLevel ?? 0)).length;
             const valuation = apiItems.reduce((sum, i) => sum + (i.onHand ?? 0) * (i.unitCost ?? 0), 0);
             return [
-                ["Material records", String(apiItems.length), "Synced with MongoDB"],
+                ["Material records", String(apiItems.length), "Live stock"],
                 ["Low stock", String(lowStock), "At or below reorder level"],
                 ["Stock valuation", formatINR(valuation, true), "On-hand value"],
             ];
@@ -625,18 +629,18 @@ export default function ModulePage() {
                 return [
                     ["Pending approval", String(apiItems.filter((e) => e.status === "PENDING_APPROVAL").length), "Artisan payouts"],
                     ["Ready to pay", formatINR(approvedAmt, true), "Approved task earnings"],
-                    ["Paid", formatINR(paidAmt, true), "Synced with MongoDB"],
+                    ["Paid", formatINR(paidAmt, true), "Completed payouts"],
                 ];
             }
             return [
-                ["Total earnings", formatINR(totalAmt, true), `${apiItems.length} records · MongoDB`],
+                ["Total earnings", formatINR(totalAmt, true), `${apiItems.length} records`],
                 ["Awaiting review", formatINR(pendingAmt, true), "Approval required"],
                 ["Paid", formatINR(paidAmt, true), "Completed payouts"],
             ];
         }
         if (isApiModule) {
             return [
-                ["Records", String(rows.length), "Synced with MongoDB"],
+                ["Records", String(rows.length), "Live records"],
                 ["Filtered", String(rows.length), "Live API dataset"],
                 ["Status", apiLoading ? "Loading" : "Connected", "Backend /api/v1"],
             ];
@@ -658,14 +662,16 @@ export default function ModulePage() {
     if (!module)
         return <div className="page"><PageHeader title="Page not found" description="This module is not available in the current workspace." actions={<Link className="button button-primary" to="/dashboard">Back to dashboard <ArrowRight size={15} /></Link>} /></div>;
     const exportRows = () => {
-        const csv = [keys.join(","), ...filteredRows.map((row) => keys.map((key) => `"${String(row[key]).replaceAll('"', '""')}"`).join(","))].join("\n");
-        const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `gramya-${moduleId}.csv`;
-        link.click();
-        URL.revokeObjectURL(url);
-        toast(`Exported ${filteredRows.length} ${module.title.toLowerCase()} records.`);
+        try {
+            exportToExcel({
+                rows: filteredRows,
+                moduleName: module.title,
+                sheetName: module.title,
+            });
+            toast(`Exported ${filteredRows.length} ${module.title.toLowerCase()} records to Excel (.xlsx).`);
+        } catch (err) {
+            toast(err instanceof Error ? err.message : "Failed to export Excel file.", "error");
+        }
     };
     const mainAction = () => {
         if (isApiModule || moduleId === "users") {
@@ -782,12 +788,12 @@ export default function ModulePage() {
         {moduleId === "quality" && <div className="human-inspection-note"><ClipboardCheck size={16} /><span><strong>Human-led quality</strong> · Image checks can support an inspector, but never approve products automatically.</span><button onClick={mainAction}>Record inspection</button></div>}
         {moduleId === "procurement" && <div className="module-info-banner"><Boxes size={16} /><span>Suggested quantities are derived from the demonstration bill of materials. Purchase requests require authorised approval before supplier orders are created.</span></div>}
         <div className="module-metrics">{metrics.map(([label, value, note], index) => <article className="module-metric-card" key={label}><span className={`module-metric-icon module-metric-icon-${index}`}><ModuleMetricIcon index={index} /></span><span className="module-metric-content"><small>{label}</small><strong>{value}</strong><em>{note}</em></span></article>)}</div>
-        <Panel title={moduleId === "inventory" ? "Material stock" : moduleId === "artisans" ? "Artisan directory" : moduleId === "procurement" ? "Suggested purchase requests" : `${module.title} records`} subtitle={isApiModule ? `${filteredRows.length} records · MongoDB Atlas` : `${filteredRows.length} records · synthetic demo data`} className="module-records-panel">
+        <Panel title={moduleId === "inventory" ? "Material stock" : moduleId === "artisans" ? "Artisan directory" : moduleId === "procurement" ? "Suggested purchase requests" : `${module.title} records`} subtitle={isApiModule ? `${filteredRows.length} records` : `${filteredRows.length} records · demo data`} className="module-records-panel">
             <div className="module-table-toolbar"><label className="table-search"><Search size={15} /><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder={`Search ${module.title.toLowerCase()}...`} /></label><span>{isApiModule ? <button className="icon-button" aria-label="Refresh" onClick={loadApiModule} disabled={apiLoading}><RefreshCw size={14} /></button> : <><Users size={14} /> Updated 2 minutes ago</>}</span></div>
             <div className="table-scroll"><table className="data-table module-table"><thead><tr>{keys.map((key) => <th key={key}>{key.toUpperCase()} <button className="sort-button" aria-label={`Sort by ${key}`} onClick={() => { setSortKey(key); setAscending(sortKey === key ? !ascending : true); }}><ArrowUpDown size={12} /></button></th>)}<th /></tr></thead><tbody>
                 {isApiModule && apiLoading && <tr><td colSpan={Math.max(1, keys.length + 1)}><div className="empty-state"><RefreshCw size={20} /><strong>Loading {module.title.toLowerCase()}...</strong><span>Fetching records from the backend.</span></div></td></tr>}
                 {isApiModule && !apiLoading && apiError && <tr><td colSpan={Math.max(1, keys.length + 1)}><div className="empty-state"><Search size={20} /><strong>Could not load {module.title.toLowerCase()}</strong><span>{apiError}</span><button className="button button-secondary button-small" onClick={loadApiModule}><RefreshCw size={14} /> Retry</button></div></td></tr>}
-                {(!isApiModule || (!apiLoading && !apiError)) && visibleRows.map((row, rowIndex) => <tr key={`${String(row[keys[0]])}-${rowIndex}`}>{keys.map((key, index) => { const value = String(row[key]); const statusLike = key.toLowerCase().includes("status") || statusNames.has(value); return <td key={key}>{statusLike ? <StatusBadge status={value} /> : index === 0 ? <strong className="module-primary-cell">{value}</strong> : value}</td>; })}<td><button className="icon-button row-view" aria-label={`Open ${String(row[keys[0]])}`} onClick={() => { if (isApiModule && row._raw) { setEditingItem(row._raw); setModalOpen(true); } else if (moduleId === "impact") { setSelectedPassport(row); setPublicPassportOpen(true); } else if (moduleId === "users") { setSelectedUser(row); } else if (moduleId === "roles") { setSelectedRole(row); } else if (moduleId === "audit") { setSelectedAudit(row); } else if (moduleId === "settings") { setSelectedSetting(row); } else { toast(`${String(row[keys[0]])} selected for review.`); } }}><ArrowRight size={15} /></button></td></tr>)}
+                {(!isApiModule || (!apiLoading && !apiError)) && visibleRows.map((row, rowIndex) => <tr key={`${String(row[keys[0]])}-${rowIndex}`}>{keys.map((key, index) => { const value = String(row[key]); const statusLike = key.toLowerCase().includes("status") || statusNames.has(value); return <td key={key}>{statusLike ? <StatusBadge status={value} /> : index === 0 ? <strong className="module-primary-cell">{value}</strong> : value}</td>; })}<td><button className="icon-button row-view" aria-label={`Open ${String(row[keys[0]])}`} onClick={() => { if (isApiModule && row._raw) { setEditingItem(row._raw); setModalOpen(true); } else if (moduleId === "impact") { setSelectedPassport(row); setPublicPassportOpen(true); } else if (moduleId === "users") { setSelectedUser(row); } else if (moduleId === "roles") { setSelectedRole(row); } else if (moduleId === "audit") { setSelectedAudit(row); } else if (moduleId === "settings") { setSelectedSetting(row); } else if (moduleId === "customers") { setSelectedCustomer(row); } else if (moduleId === "suppliers") { setSelectedSupplier(row); } else if (["sustainability", "capacity", "production-planning"].includes(moduleId)) { setSelectedDetail({ title: module.title, eyebrow: `${module.category.toUpperCase()} · DETAILS`, row }); } else { toast(`${String(row[keys[0]])} selected for review.`); } }}><ArrowRight size={15} /></button></td></tr>)}
                 {(!isApiModule || (!apiLoading && !apiError)) && visibleRows.length === 0 && <tr><td colSpan={Math.max(1, keys.length + 1)}><div className="empty-state"><Search size={20} /><strong>No records found</strong><span>Try a different search term.</span></div></td></tr>}
             </tbody></table></div>
             <div className="table-pagination"><span>Showing <strong>{filteredRows.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, filteredRows.length)}</strong> of <strong>{filteredRows.length}</strong> records</span><div className="pagination-controls"><button className="button button-small button-secondary" disabled={page === 1} onClick={() => setPage(page - 1)}><ArrowLeftIcon /> Previous</button><span className="module-page-number">{page} / {pages}</span><button className="button button-small button-secondary" disabled={page === pages} onClick={() => setPage(page + 1)}>Next <ArrowRight size={14} /></button></div></div>
@@ -1064,6 +1070,88 @@ export default function ModulePage() {
             </div>
             <div className="modal-actions">
               <button type="button" className="button button-primary" onClick={() => setSelectedSetting(null)}>Close</button>
+            </div>
+          </section>
+        </div>
+      )}
+      {selectedCustomer && moduleId === "customers" && (
+        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedCustomer(null); }}>
+          <section className="modal-card" role="dialog" aria-modal="true">
+            <div className="modal-heading">
+              <div>
+                <span className="eyebrow">BUSINESS · CUSTOMER & BUYER DETAILS</span>
+                <h2>{selectedCustomer.Buyer || "Customer Details"}</h2>
+              </div>
+              <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedCustomer(null)}><X size={18} /></button>
+            </div>
+            <div className="form-grid">
+              <label className="form-field form-full"><span>Buyer / Customer</span><input value={selectedCustomer.Buyer || "—"} readOnly disabled /></label>
+              <label className="form-field"><span>Active orders</span><input value={selectedCustomer["Active orders"] ?? 0} readOnly disabled /></label>
+              <label className="form-field"><span>Committed value</span><input value={selectedCustomer["Committed value"] || "—"} readOnly disabled /></label>
+              <label className="form-field"><span>Last order</span><input value={selectedCustomer["Last order"] || "—"} readOnly disabled /></label>
+              <label className="form-field"><span>Status</span><input value={selectedCustomer.Status || "Active"} readOnly disabled /></label>
+            </div>
+            <div className="modal-actions">
+              <button type="button" className="button button-primary" onClick={() => setSelectedCustomer(null)}>Close</button>
+            </div>
+          </section>
+        </div>
+      )}
+      {selectedSupplier && moduleId === "suppliers" && (
+        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedSupplier(null); }}>
+          <section className="modal-card" role="dialog" aria-modal="true">
+            <div className="modal-heading">
+              <div>
+                <span className="eyebrow">SUPPLY CHAIN · SUPPLIER DETAILS</span>
+                <h2>{selectedSupplier.Supplier || "Supplier Details"}</h2>
+              </div>
+              <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedSupplier(null)}><X size={18} /></button>
+            </div>
+            <div className="form-grid">
+              <label className="form-field form-full"><span>Supplier</span><input value={selectedSupplier.Supplier || "—"} readOnly disabled /></label>
+              <label className="form-field"><span>Materials supplied</span><input value={selectedSupplier["Materials supplied"] ?? 0} readOnly disabled /></label>
+              <label className="form-field"><span>Status</span><input value={selectedSupplier.Status || "Active"} readOnly disabled /></label>
+              <label className="form-field form-full">
+                <span>Inventory materials</span>
+                <input
+                  value={apiItems
+                    .filter((item) => ((item.supplier || "").trim() || "Unassigned supplier") === selectedSupplier.Supplier)
+                    .map((item) => item.materialName)
+                    .filter(Boolean)
+                    .join(", ") || "—"}
+                  readOnly
+                  disabled
+                />
+              </label>
+            </div>
+            <div className="modal-actions">
+              <button type="button" className="button button-primary" onClick={() => setSelectedSupplier(null)}>Close</button>
+            </div>
+          </section>
+        </div>
+      )}
+      {selectedDetail && (
+        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedDetail(null); }}>
+          <section className="modal-card" role="dialog" aria-modal="true">
+            <div className="modal-heading">
+              <div>
+                <span className="eyebrow">{selectedDetail.eyebrow}</span>
+                <h2>{selectedDetail.title} Details</h2>
+              </div>
+              <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedDetail(null)}><X size={18} /></button>
+            </div>
+            <div className="form-grid">
+              {Object.entries(selectedDetail.row)
+                .filter(([k]) => k !== "_raw")
+                .map(([k, v]) => (
+                  <label className="form-field" key={k}>
+                    <span>{k}</span>
+                    <input value={v === null || v === undefined || v === "" ? "—" : String(v)} readOnly disabled />
+                  </label>
+                ))}
+            </div>
+            <div className="modal-actions">
+              <button type="button" className="button button-primary" onClick={() => setSelectedDetail(null)}>Close</button>
             </div>
           </section>
         </div>
