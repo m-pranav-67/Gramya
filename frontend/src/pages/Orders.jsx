@@ -566,7 +566,7 @@ export default function OrdersPage({ buyerOnly = false }) {
               <ArrowUpRight size={16} />
               <span>Next step: review feasibility and confirm artisan-cluster allocation.</span>
             </div>
-            {["SUPER_ADMIN", "CLUSTER_MANAGER"].includes(localStorage.getItem("gramya.role")) && ["SUBMITTED", "PLANNING"].includes(selectedOrder.status) && (
+            {["SUPER_ADMIN", "CLUSTER_MANAGER"].includes(String(localStorage.getItem("gramya.role") || "").toUpperCase().replace(/\s+/g, "_")) && ["SUBMITTED", "PLANNING"].includes(String(selectedOrder.status || "").toUpperCase()) && (
               <label className="form-field form-full" style={{ marginTop: "0.75rem" }}>
                 <span>Assign cluster</span>
                 <select value={selectedClusterId} onChange={(e) => setSelectedClusterId(e.target.value)} disabled={approving}>
@@ -577,7 +577,7 @@ export default function OrdersPage({ buyerOnly = false }) {
             )}
             <div className="modal-actions">
               <button className="button button-secondary" onClick={() => setSelectedOrder(null)} disabled={approving}>Close</button>
-              {["SUPER_ADMIN", "CLUSTER_MANAGER"].includes(localStorage.getItem("gramya.role")) && ["SUBMITTED", "PLANNING"].includes(selectedOrder.status) && (
+              {["SUPER_ADMIN", "CLUSTER_MANAGER"].includes(String(localStorage.getItem("gramya.role") || "").toUpperCase().replace(/\s+/g, "_")) && ["SUBMITTED", "PLANNING"].includes(String(selectedOrder.status || "").toUpperCase()) && (
                 <button
                   className="button button-secondary"
                   disabled={approving || !selectedClusterId}
