@@ -18,6 +18,7 @@ export default function Dashboard({ role }) {
     const [artisans, setArtisans] = useState([]);
     const [clusters, setClusters] = useState([]);
     const [materials, setMaterials] = useState([]);
+    const [tasks, setTasks] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -28,17 +29,19 @@ export default function Dashboard({ role }) {
             setLoading(true);
             setError("");
             try {
-                const [oRes, aRes, cRes, iRes] = await Promise.all([
+                const [oRes, aRes, cRes, iRes, tRes] = await Promise.all([
                     v1Api.listOrders({ page: 1, limit: 100 }).catch(() => ({ items: [] })),
                     v1Api.listArtisans({ page: 1, limit: 100 }).catch(() => ({ items: [] })),
                     v1Api.listClusters({ page: 1, limit: 100 }).catch(() => ({ items: [] })),
                     v1Api.listInventory({ page: 1, limit: 100 }).catch(() => ({ items: [] })),
+                    v1Api.listProduction({ page: 1, limit: 100 }).catch(() => ({ items: [] })),
                 ]);
                 if (!cancelled) {
                     setOrders(Array.isArray(oRes?.items) ? oRes.items : []);
                     setArtisans(Array.isArray(aRes?.items) ? aRes.items : []);
                     setClusters(Array.isArray(cRes?.items) ? cRes.items : []);
                     setMaterials(Array.isArray(iRes?.items) ? iRes.items : []);
+                    setTasks(Array.isArray(tRes?.items) ? tRes.items : []);
                 }
             } catch (err) {
                 if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load dashboard metrics.");
@@ -75,9 +78,32 @@ export default function Dashboard({ role }) {
     const totalOrderValue = orders.reduce((sum, o) => sum + (o.orderValue ?? 0), 0);
     const activeClustersCount = clusters.filter((c) => c.isActive !== false).length;
     const totalArtisanEarnings = 0;
-    const weeklyProduction = [];
+    const totalProduced = tasks.reduce((s, t) => s + (t.completedQuantity || 0), 0);
+    const weeklyProduction = useMemo(() => {
+        const byDay = new Map();
+        for (const t of tasks) {
+            const d = t.updatedAt || t.createdAt || t.dueDate;
+            const day = d ? new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "—";
+            const entry = byDay.get(day) || { day, actual: 0, planned: 0 };
+            entry.actual += t.completedQuantity || 0;
+            entry.planned += t.quantity || 0;
+            byDay.set(day, entry);
+        }
+        return Array.from(byDay.values());
+    }, [tasks]);
     const activity = [];
-    const clusterPerformance = clusters.map((c) => ({ name: c.name, units: 0, capacity: 0 }));
+    const clusterPerformance = clusters.map((c) => {
+        const cid = String(c._id);
+        const units = tasks
+            .filter((t) => String(t.cluster?._id || t.cluster) === cid)
+            .reduce((s, t) => s + (t.completedQuantity || 0), 0);
+        const weeklyCap = artisans
+            .filter((a) => String(a.cluster?._id || a.cluster) === cid)
+            .reduce((s, a) => s + (a.weeklyCapacity || 0), 0);
+        const monthlyCap = weeklyCap * 4;
+        const capacity = monthlyCap > 0 ? Math.min(100, Math.round((units / monthlyCap) * 100)) : 0;
+        return { name: c.name, units, capacity, color: "#2d6a4f" };
+    });
     return (<div className="page dashboard-page">
       <PageHeader eyebrow="Tuesday, 8 December 2026" title="Good morning, Dharsan" description="Here’s the pulse of your artisan network today." actions={<>
             <span className="button button-secondary" aria-label="Dashboard date range: this week">
@@ -101,7 +127,7 @@ export default function Dashboard({ role }) {
           <div className="chart-legend">
             <span><i className="legend-dot legend-actual"/> Actual output</span>
             <span><i className="legend-dot legend-planned"/> Planned output</span>
-            <span className="chart-total"><strong>3,673</strong> <small>units produced</small></span>
+            <span className="chart-total"><strong>{formatNumber(totalProduced)}</strong> <small>units produced</small></span>
           </div>
           <div className="production-chart">
             <ResponsiveContainer width="100%" height="100%">
