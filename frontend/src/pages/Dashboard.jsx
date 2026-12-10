@@ -157,14 +157,19 @@ export default function Dashboard({ role }) {
               <tbody>
                 {orders.length === 0 ? (
                   <tr><td colSpan={6} className="table-empty">No upcoming order deadlines.</td></tr>
-                ) : orders.slice(0, 4).map((order) => (<tr key={order.id}>
-                    <td><Link className="table-id" to="/orders">{order.id}</Link></td>
-                    <td><span className="table-primary">{order.buyer}</span><small className="table-secondary">{order.title}</small></td>
-                    <td><span className="table-primary">{shortDate(order.dueDate || order.due)}</span><small className="table-secondary">{order.id === "GR-2403" ? "Tomorrow" : order.id === "GR-2405" ? "6 days left" : "15 days left"}</small></td>
-                    <td><div className="mini-progress"><span style={{ width: `${order.progress}%` }}/></div><small className="progress-label">{order.progress}% complete</small></td>
-                    <td><StatusBadge status={order.risk}/></td>
-                    <td><Link className="icon-button row-arrow" aria-label={`Open ${order.id}`} to="/orders"><ArrowRight size={15}/></Link></td>
-                  </tr>))}
+                ) : orders.slice(0, 4).map((order) => {
+                    const orderKey = order._id || order.id || order.orderNumber;
+                    const orderLabel = order.orderNumber || order.id || order._id || "—";
+                    const progress = order.progress ?? (order.status === "FULFILLED" ? 100 : order.status === "READY_TO_SHIP" ? 90 : order.status === "IN_PRODUCTION" ? 50 : 10);
+                    return (<tr key={orderKey}>
+                    <td><Link className="table-id" to="/orders">{orderLabel}</Link></td>
+                    <td><span className="table-primary">{order.buyerName || order.buyer || "—"}</span><small className="table-secondary">{order.notes || order.title || "Corporate order"}</small></td>
+                    <td><span className="table-primary">{shortDate(order.dueDate || order.due)}</span><small className="table-secondary">{order.status || "—"}</small></td>
+                    <td><div className="mini-progress"><span style={{ width: `${progress}%` }}/></div><small className="progress-label">{progress}% complete</small></td>
+                    <td><StatusBadge status={order.risk || order.status || "SUBMITTED"}/></td>
+                    <td><Link className="icon-button row-arrow" aria-label={`Open ${orderLabel}`} to="/orders"><ArrowRight size={15}/></Link></td>
+                  </tr>);
+                })}
               </tbody>
             </table>
           </div>
