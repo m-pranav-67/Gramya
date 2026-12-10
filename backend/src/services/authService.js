@@ -1,6 +1,7 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const Artisan = require("../models/Artisan");
+const Cluster = require("../models/Cluster");
 const AppError = require("../utils/AppError");
 
 const PUBLIC_REGISTRATION_ROLES = new Set(["ARTISAN", "CORPORATE_BUYER"]);
@@ -43,10 +44,16 @@ async function register({ name, email, password, role } = {}) {
       }
       await existingArtisan.save();
     } else {
+      let clusterId = user.cluster;
+      if (!clusterId) {
+        const defaultCluster = await Cluster.findOne({ isActive: true }).select("_id")
+          || await Cluster.findOne().select("_id");
+        clusterId = defaultCluster?._id;
+      }
       await Artisan.create({
         name: user.name,
         user: user._id,
-        cluster: user.cluster || undefined,
+        cluster: clusterId,
       });
     }
   }

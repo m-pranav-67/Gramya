@@ -82,7 +82,14 @@ export default function AppShell({ role, onRoleChange, }) {
         items: group.items.filter((item) => roleItems[role].includes(item.path)),
     }))
         .filter((group) => group.items.length > 0);
-    const profileName = role === "Artisan" ? "Meenakshi P." : role === "Corporate Buyer" ? "Aster & Co." : role === "Cluster Manager" ? "Kalaivani R." : role === "Quality Inspector" ? "Saraswathi N." : role === "Procurement Manager" ? "Arun Kumar" : "Dharsan M.";
+    const storedUserName = (() => {
+        try {
+            return JSON.parse(localStorage.getItem("gramya.user") || "{}")?.name || "";
+        } catch {
+            return "";
+        }
+    })();
+    const profileName = storedUserName || (role === "Artisan" ? "Meenakshi P." : role === "Corporate Buyer" ? "Aster & Co." : role === "Cluster Manager" ? "Kalaivani R." : role === "Quality Inspector" ? "Saraswathi N." : role === "Procurement Manager" ? "Arun Kumar" : "Dharsan M.");
     const profileInitials = role === "Artisan" ? "MP" : role === "Corporate Buyer" ? "AC" : role === "Cluster Manager" ? "KR" : role === "Quality Inspector" ? "SN" : role === "Procurement Manager" ? "AK" : "DM";
     const submitSearch = (event) => {
         event.preventDefault();

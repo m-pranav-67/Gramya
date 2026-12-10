@@ -81,10 +81,19 @@ export default function ArtisanHome() {
             setSubmitting(false);
         }
     };
+    const userName = (() => {
+        try {
+            return JSON.parse(localStorage.getItem("gramya.user") || "{}")?.name || "Artisan";
+        } catch {
+            return "Artisan";
+        }
+    })();
+    const firstName = userName.split(" ")[0] || "Artisan";
+    const initials = userName.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase() || "AR";
     return (<div className="artisan-app">
       <header className="artisan-mobile-header"><span className="artisan-brand"><Sprout size={19}/> gramya</span><button aria-label="Notifications" className="icon-button" onClick={() => toast("You are all caught up on notifications.")}><Bell size={18}/></button></header>
       <main className="artisan-home">
-        <div className="artisan-welcome"><div><span className="artisan-overline">TUESDAY · 8 DECEMBER 2026</span><h1>Vanakkam, Meenakshi</h1><p>Here’s your workday at a glance.</p></div><span className="artisan-avatar">MP</span></div>
+        <div className="artisan-welcome"><div><span className="artisan-overline">TODAY'S WORKSPACE</span><h1>Vanakkam, {firstName}</h1><p>Here’s your workday at a glance.</p></div><span className="artisan-avatar">{initials}</span></div>
         <div className="artisan-cluster-chip"><MapPin size={14}/> Madurai Collective <span>·</span> <Leaf size={13}/> Coconut craft</div>
 
         <section className="artisan-attendance-card"><div className={`attendance-icon ${attendance ? "attendance-checked" : ""}`}>{attendance ? <Check size={18}/> : <CalendarCheck size={18}/>}</div><span><strong>{attendance ? "You're checked in" : "Mark your attendance"}</strong><small>{attendance ? "Today · 8:42 AM · Madurai Collective" : "Start your day by checking in."}</small></span><button className={`attendance-action ${attendance ? "attendance-action-done" : ""}`} onClick={checkIn} disabled={attendance}>{attendance ? "Checked in" : "Check in"}</button></section>
