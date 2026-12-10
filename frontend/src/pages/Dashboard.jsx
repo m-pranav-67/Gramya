@@ -149,7 +149,9 @@ export default function Dashboard({ role }) {
             <table className="data-table dashboard-table">
               <thead><tr><th>ORDER</th><th>BUYER</th><th>DEADLINE</th><th>PROGRESS</th><th>RISK</th><th /></tr></thead>
               <tbody>
-                {[orders[5], orders[3], orders[0], orders[2]].map((order) => (<tr key={order.id}>
+                {orders.length === 0 ? (
+                  <tr><td colSpan={6} className="table-empty">No upcoming order deadlines.</td></tr>
+                ) : orders.slice(0, 4).map((order) => (<tr key={order.id}>
                     <td><Link className="table-id" to="/orders">{order.id}</Link></td>
                     <td><span className="table-primary">{order.buyer}</span><small className="table-secondary">{order.title}</small></td>
                     <td><span className="table-primary">{shortDate(order.due)}</span><small className="table-secondary">{order.id === "GR-2403" ? "Tomorrow" : order.id === "GR-2405" ? "6 days left" : "15 days left"}</small></td>
