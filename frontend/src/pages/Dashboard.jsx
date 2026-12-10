@@ -95,7 +95,35 @@ export default function Dashboard({ role }) {
         }
         return Array.from(byDay.values()).sort((a, b) => a.isoKey.localeCompare(b.isoKey));
     }, [tasks]);
-    const activity = [];
+    const activity = useMemo(() => {
+        const events = [
+            ...orders.map((o) => {
+                const name = o.buyerName || "Corporate Buyer";
+                const d = o.updatedAt || o.createdAt;
+                return {
+                    person: name,
+                    action: `Order ${o.orderNumber || o._id?.slice(-6)} · ${o.status || "SUBMITTED"}`,
+                    time: shortDate(d),
+                    ts: d ? new Date(d).getTime() : 0,
+                    initials: name.slice(0, 2).toUpperCase(),
+                    color: "green",
+                };
+            }),
+            ...tasks.map((t) => {
+                const name = t.artisan?.name || "Artisan";
+                const d = t.updatedAt || t.createdAt;
+                return {
+                    person: name,
+                    action: `Task ${t.completedQuantity || 0}/${t.quantity || 0} units · ${t.status || "ACTIVE"}`,
+                    time: shortDate(d),
+                    ts: d ? new Date(d).getTime() : 0,
+                    initials: name.slice(0, 2).toUpperCase(),
+                    color: "amber",
+                };
+            }),
+        ];
+        return events.sort((a, b) => b.ts - a.ts).slice(0, 4);
+    }, [orders, tasks]);
     const clusterPerformance = clusters.map((c) => {
         const cid = String(c._id);
         const units = tasks
