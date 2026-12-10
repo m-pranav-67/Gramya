@@ -6,7 +6,13 @@ import ArtisanHome from "./ArtisanHome";
 import { v1Api } from "../api/v1Client";
 import { formatINR, formatNumber } from "../data/mockData";
 import { KpiCard, PageHeader, Panel, PanelMoreButton, StatusBadge } from "../components/ui";
-const shortDate = (date) => date.replace(" Dec 2026", " Dec");
+const shortDate = (date) => {
+    if (!date) return "—";
+    const str = String(date);
+    if (str.includes("Dec 2026")) return str.replace(" Dec 2026", " Dec");
+    const parsed = new Date(str);
+    return Number.isNaN(parsed.getTime()) ? str : parsed.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+};
 export default function Dashboard({ role }) {
     const [orders, setOrders] = useState([]);
     const [artisans, setArtisans] = useState([]);
@@ -154,7 +160,7 @@ export default function Dashboard({ role }) {
                 ) : orders.slice(0, 4).map((order) => (<tr key={order.id}>
                     <td><Link className="table-id" to="/orders">{order.id}</Link></td>
                     <td><span className="table-primary">{order.buyer}</span><small className="table-secondary">{order.title}</small></td>
-                    <td><span className="table-primary">{shortDate(order.due)}</span><small className="table-secondary">{order.id === "GR-2403" ? "Tomorrow" : order.id === "GR-2405" ? "6 days left" : "15 days left"}</small></td>
+                    <td><span className="table-primary">{shortDate(order.dueDate || order.due)}</span><small className="table-secondary">{order.id === "GR-2403" ? "Tomorrow" : order.id === "GR-2405" ? "6 days left" : "15 days left"}</small></td>
                     <td><div className="mini-progress"><span style={{ width: `${order.progress}%` }}/></div><small className="progress-label">{order.progress}% complete</small></td>
                     <td><StatusBadge status={order.risk}/></td>
                     <td><Link className="icon-button row-arrow" aria-label={`Open ${order.id}`} to="/orders"><ArrowRight size={15}/></Link></td>
