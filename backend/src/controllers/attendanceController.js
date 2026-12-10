@@ -58,15 +58,19 @@ const recordAttendance = asyncHandler(async (req, res) => {
     throw new AppError("You may only record attendance in your assigned cluster.", 403);
   }
 
-  const item = await ArtisanAttendance.create({
-    artisan: artisan._id,
-    cluster: artisan.cluster,
-    date,
-    status,
-    completedUnits,
-    notes,
-    recordedBy: req.user._id,
-  });
+  const item = await ArtisanAttendance.findOneAndUpdate(
+    { artisan: artisan._id, date },
+    {
+      $set: {
+        cluster: artisan.cluster,
+        status,
+        completedUnits,
+        notes,
+        recordedBy: req.user._id,
+      },
+    },
+    { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
+  );
   res.status(201).json({ success: true, message: "Attendance recorded successfully.", data: { item } });
 });
 
