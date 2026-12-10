@@ -270,6 +270,7 @@ export default function ModulePage() {
     const [apiError, setApiError] = useState("");
     const [modalOpen, setModalOpen] = useState(false);
     const [editingItem, setEditingItem] = useState(null);
+    const [publicPassportOpen, setPublicPassportOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
     const loadApiModule = useCallback(async () => {
@@ -747,6 +748,7 @@ export default function ModulePage() {
             return;
         }
         if (moduleId === "impact") {
+            setPublicPassportOpen(true);
             toast("Impact passport preview is ready for the flagship order.");
             return;
         }
@@ -940,6 +942,30 @@ export default function ModulePage() {
                 }}
             />
         )}
+      {publicPassportOpen && moduleId === "impact" && (
+        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setPublicPassportOpen(false); }}>
+          <section className="modal-card" role="dialog" aria-modal="true">
+            <div className="modal-heading">
+              <div>
+                <span className="eyebrow">PUBLIC IMPACT PASSPORT · VERIFIED</span>
+                <h2>{rows[0]?.Passport || "IP-GR-2407"} — {rows[0]?.Buyer || "Corporate Buyer"}</h2>
+              </div>
+              <button className="icon-button" aria-label="Close dialog" onClick={() => setPublicPassportOpen(false)}><X size={18} /></button>
+            </div>
+            <div className="form-grid">
+              <label className="form-field"><span>Order</span><input value={rows[0]?.Order || "—"} readOnly disabled /></label>
+              <label className="form-field"><span>Status</span><input value={rows[0]?.Status || "Ready to share"} readOnly disabled /></label>
+              <label className="form-field form-full"><span>Product</span><input value={rows[0]?.Product || "—"} readOnly disabled /></label>
+              <label className="form-field"><span>Cluster</span><input value={rows[0]?.Cluster || "—"} readOnly disabled /></label>
+              <label className="form-field"><span>Artisans</span><input value={rows[0]?.Artisans ?? "—"} readOnly disabled /></label>
+              <label className="form-field form-full"><span>Verified earnings</span><input value={rows[0]?.["Verified earnings"] || "—"} readOnly disabled /></label>
+            </div>
+            <div className="modal-actions">
+              <button type="button" className="button button-primary" onClick={() => setPublicPassportOpen(false)}>Close</button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>);
 }
 function ModuleMetricIcon({ index }) {
