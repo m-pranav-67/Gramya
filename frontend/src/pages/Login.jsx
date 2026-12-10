@@ -62,6 +62,9 @@ export default function LoginPage({ onLogin }) {
       const displayRole = ROLE_DISPLAY_MAP[result.user.role] || result.user.role;
       localStorage.setItem("gramya.token", result.token);
       localStorage.setItem("gramya.role", displayRole);
+      if (result.user) {
+        localStorage.setItem("gramya.user", JSON.stringify(result.user));
+      }
       onLogin(displayRole);
       navigate("/dashboard");
     } catch (err) {
