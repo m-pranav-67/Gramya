@@ -545,7 +545,7 @@ export default function ModulePage() {
             return apiItems.map((e) => ({
                 _raw: e,
                 Artisan: e.artisan?.name || "—",
-                "Approved units": e.unitsCompleted ?? e.quantity ?? 0,
+                "Approved units": e.units ?? e.unitsCompleted ?? e.quantity ?? 0,
                 Amount: formatINR(e.amount ?? 0),
                 Status: e.status || "PENDING",
             }));
@@ -973,6 +973,7 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
     const isDispatch = moduleId === "dispatch";
     const isUsers = moduleId === "users";
     const isBom = moduleId === "bom";
+    const isEarningsOrPayments = moduleId === "earnings" || moduleId === "payments";
     const [sku, setSku] = useState(editingItem?.sku || "");
     const [name, setName] = useState(editingItem?.name || "");
     const [category, setCategory] = useState(editingItem?.category || "Handicraft");
@@ -1128,15 +1129,15 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
         }
     };
 
-    const label = isProduct ? "product" : isBom ? "BOM" : isCluster ? "cluster" : isInventory ? "material" : isProcurement ? "purchase request" : isProduction ? "production task" : isQuality ? "quality inspection" : isAttendance ? "attendance" : isDispatch ? "dispatch" : isUsers ? "user" : "artisan";
+    const label = isProduct ? "product" : isBom ? "BOM" : isCluster ? "cluster" : isInventory ? "material" : isProcurement ? "purchase request" : isProduction ? "production task" : isQuality ? "quality inspection" : isAttendance ? "attendance" : isDispatch ? "dispatch" : isUsers ? "user" : isEarningsOrPayments ? (moduleId === "payments" ? "payment" : "earning") : "artisan";
 
     return (
         <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
             <section className="modal-card" role="dialog" aria-modal="true">
                 <div className="modal-heading">
                     <div>
-                        <span className="eyebrow">{isProduct || isInventory ? "SUPPLY CHAIN" : "OPERATIONS"} · {label.toUpperCase()}</span>
-                        <h2>{editingItem ? `Edit ${label}` : `Add ${label}`}</h2>
+                        <span className="eyebrow">{isProduct || isInventory ? "SUPPLY CHAIN" : isEarningsOrPayments ? "FINANCE" : "OPERATIONS"} · {label.toUpperCase()}</span>
+                        <h2>{isEarningsOrPayments ? `${label.charAt(0).toUpperCase() + label.slice(1)} details` : editingItem ? `Edit ${label}` : `Add ${label}`}</h2>
                     </div>
                     <button className="icon-button" aria-label="Close dialog" onClick={onClose} disabled={submitting}><X size={18} /></button>
                 </div>
@@ -1247,6 +1248,14 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                             <label className="form-field"><span>Qty per unit</span><input type="number" min="0.0001" step="any" value={procQty} onChange={(e) => setProcQty(e.target.value)} required disabled={submitting} /></label>
                             <label className="form-field"><span>Unit cost (₹)</span><input type="number" min="0" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} required disabled={submitting} /></label>
                         </>
+                    ) : isEarningsOrPayments ? (
+                        <>
+                            <label className="form-field form-full"><span>Artisan</span><input value={editingItem?.artisan?.name || "—"} readOnly disabled /></label>
+                            <label className="form-field"><span>Approved units</span><input value={editingItem?.units ?? editingItem?.unitsCompleted ?? editingItem?.quantity ?? 0} readOnly disabled /></label>
+                            <label className="form-field"><span>Amount</span><input value={formatINR(editingItem?.amount ?? 0)} readOnly disabled /></label>
+                            <label className="form-field"><span>Status</span><input value={editingItem?.status || "PENDING_APPROVAL"} readOnly disabled /></label>
+                            <label className="form-field"><span>Paid at</span><input value={editingItem?.paidAt ? new Date(editingItem.paidAt).toLocaleString("en-IN") : "Not yet paid"} readOnly disabled /></label>
+                        </>
                     ) : (
                         <>
                             <label className="form-field form-full"><span>Artisan name</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Kavitha Devi" required disabled={submitting} /></label>
@@ -1321,6 +1330,14 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                             <label className="form-field"><span>Unit</span><input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="e.g. pieces, kg" required disabled={submitting} /></label>
                             <label className="form-field"><span>Qty per unit</span><input type="number" min="0.0001" step="any" value={procQty} onChange={(e) => setProcQty(e.target.value)} required disabled={submitting} /></label>
                             <label className="form-field"><span>Unit cost (₹)</span><input type="number" min="0" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} required disabled={submitting} /></label>
+                        </>
+                    ) : isEarningsOrPayments ? (
+                        <>
+                            <label className="form-field form-full"><span>Artisan</span><input value={editingItem?.artisan?.name || "—"} readOnly disabled /></label>
+                            <label className="form-field"><span>Approved units</span><input value={editingItem?.units ?? editingItem?.unitsCompleted ?? editingItem?.quantity ?? 0} readOnly disabled /></label>
+                            <label className="form-field"><span>Amount</span><input value={formatINR(editingItem?.amount ?? 0)} readOnly disabled /></label>
+                            <label className="form-field"><span>Status</span><input value={editingItem?.status || "PENDING_APPROVAL"} readOnly disabled /></label>
+                            <label className="form-field"><span>Paid at</span><input value={editingItem?.paidAt ? new Date(editingItem.paidAt).toLocaleString("en-IN") : "Not yet paid"} readOnly disabled /></label>
                         </>
                     ) : (
                             <button type="submit" className="button button-primary" disabled={submitting}><Check size={16} /> {submitting ? "Saving..." : "Save"}</button>
