@@ -70,4 +70,54 @@ const recordAttendance = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, message: "Attendance recorded successfully.", data: { item } });
 });
 
-module.exports = { listAttendance, recordAttendance };
+const updateAttendance = asyncHandler(async (req, res) => {
+  const doc = await ArtisanAttendance.findById(req.params.id);
+  if (!doc) throw new AppError("Attendance record not found.", 404);
+
+  if (req.user.role === "ARTISAN") {
+    const artisan = await Artisan.findOne({ user: req.user._id }).select("_id");
+    if (!artisan || String(artisan._id) !== String(doc.artisan)) {
+      throw new AppError("You may only update your own attendance.", 403);
+    }
+  } else if (req.user.role === "CLUSTER_MANAGER") {
+    if (!req.user.cluster || String(req.user.cluster) !== String(doc.cluster)) {
+      throw new AppError("You may only update attendance in your assigned cluster.", 403);
+    }
+  }
+
+  const { date: inputDate, status, completedUnits, notes } = req.body || {};
+  if (status !== undefined) {
+    if (!["PRESENT", "ABSENT", "LEAVE"].includes(status)) {
+      throw new AppError("Invalid attendance status.", 400);
+    }
+    doc.status = status;
+  }
+  if (completedUnits !== undefined) {
+    if (!Number.isInteger(completedUnits) || completedUnits < 0) {
+      throw new AppError("completedUnits must be a non-negative integer.", 400);
+    }
+    doc.completedUnits = completedUnits;
+  }
+  if (inputDate !== undefined) {
+    const parsed = new Date(inputDate);
+    if (Number.isNaN(parsed.getTime())) throw new AppError("date must be a valid date.", 400);
+    parsed.setUTCHours(0, 0, 0, 0);
+    doc.date = parsed;
+  }
+  if (notes !== undefined) {
+    doc.notes = notes;
+  }
+
+  try {
+    await doc.save();
+  } catch (err) {
+    if (err?.code === 11000) {
+      throw new AppError("Attendance for this artisan and date already exists.", 409);
+    }
+    throw err;
+  }
+
+  res.json({ success: true, message: "Attendance updated successfully.", data: { item: doc } });
+});
+
+module.exports = { listAttendance, recordAttendance, updateAttendance };

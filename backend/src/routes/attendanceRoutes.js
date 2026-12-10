@@ -7,5 +7,6 @@ const router = express.Router();
 router.use(authenticate);
 router.get("/", authorize("SUPER_ADMIN", "CLUSTER_MANAGER", "ARTISAN"), controller.listAttendance);
 router.post("/", authorize("SUPER_ADMIN", "CLUSTER_MANAGER", "ARTISAN"), controller.recordAttendance);
+router.patch("/:id", authorize("SUPER_ADMIN", "CLUSTER_MANAGER", "ARTISAN"), controller.updateAttendance);
 
 module.exports = router;

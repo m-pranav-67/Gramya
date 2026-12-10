@@ -897,8 +897,13 @@ export default function ModulePage() {
                 await v1Api.createQuality(payload);
                 toast("Quality inspection recorded successfully.");
               } else if (moduleId === "attendance") {
-                await v1Api.createAttendance(payload);
-                toast("Attendance recorded successfully.");
+                if (editingItem?._id) {
+                  await v1Api.updateAttendance(editingItem._id, payload);
+                  toast("Attendance updated successfully.");
+                } else {
+                  await v1Api.createAttendance(payload);
+                  toast("Attendance recorded successfully.");
+                }
               } else if (moduleId === "dispatch") {
                 if (payload?._action === "mark-delivered") {
                   await v1Api.updateDispatchStatus(editingItem._id, { status: "DELIVERED" });

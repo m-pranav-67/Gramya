@@ -274,6 +274,12 @@ export const v1Api = {
       body: JSON.stringify(payload),
     }),
 
+  updateAttendance: (id, payload) =>
+    requestV1(`/api/v1/attendance/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
   listEarnings: ({ page = 1, limit = 100 } = {}) => {
     const params = new URLSearchParams();
     params.set("page", String(page));
