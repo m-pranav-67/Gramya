@@ -559,7 +559,7 @@ export default function OrdersPage({ buyerOnly = false }) {
             </div>
             <div className="modal-actions">
               <button className="button button-secondary" onClick={() => setSelectedOrder(null)} disabled={approving}>Close</button>
-              {["SUPER_ADMIN", "CLUSTER_MANAGER"].includes(role) && ["SUBMITTED", "PLANNING"].includes(selectedOrder.status) && (
+              {["SUPER_ADMIN", "CLUSTER_MANAGER"].includes(localStorage.getItem("gramya.role")) && ["SUBMITTED", "PLANNING"].includes(selectedOrder.status) && (
                 <button
                   className="button button-secondary"
                   disabled={approving}
