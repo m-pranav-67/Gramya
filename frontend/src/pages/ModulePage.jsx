@@ -1219,12 +1219,20 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                             );
                         })()
                     ) : isQuality ? (
+                        editingItem?._id ? (
+                            <>
+                                <label className="form-field"><span>Product batch</span><input value={editingItem?.batch?.batchNumber || "—"} readOnly disabled /></label>
+                                <label className="form-field"><span>Result</span><input value={editingItem?.result || "—"} readOnly disabled /></label>
+                                <label className="form-field form-full"><span>Remarks</span><input value={editingItem?.remarks || "—"} readOnly disabled /></label>
+                            </>
+                        ) : (
                         <>
-                            <label className="form-field form-full"><span>Product batch</span><select value={batchId} onChange={(e) => setBatchId(e.target.value)} required disabled={submitting}><option value="">Select a batch</option>{refBatches.map((b) => <option key={b._id} value={b._id}>{b.batchNumber}</option>)}</select></label>
+                            <label className="form-field form-full"><span>Product batch</span><select value={batchId} onChange={(e) => setBatchId(e.target.value)} required disabled={submitting}><option value="">Select a batch awaiting quality</option>{refBatches.filter((b) => b.status === "AWAITING_QUALITY").map((b) => <option key={b._id} value={b._id}>{b.batchNumber}</option>)}</select></label>
                             <label className="form-field"><span>Inspection check</span><input value={checkName} onChange={(e) => setCheckName(e.target.value)} required disabled={submitting}/></label>
                             <label className="form-field"><span>Result</span><select value={checkPassed ? "true" : "false"} onChange={(e) => setCheckPassed(e.target.value === "true")} disabled={submitting}><option value="true">Passed</option><option value="false">Failed / Rework</option></select></label>
                             <label className="form-field form-full"><span>Notes (optional)</span><input value={procNotes} onChange={(e) => setProcNotes(e.target.value)} placeholder="Optional inspection notes" disabled={submitting}/></label>
                         </>
+                        )
                     ) : isAttendance ? (
                         <>
                             <label className="form-field form-full"><span>Artisan</span><select value={artisanId} onChange={(e) => setArtisanId(e.target.value)} required disabled={submitting}><option value="">Select an artisan</option>{refArtisans.map((a) => <option key={a._id} value={a._id}>{a.name}</option>)}</select></label>
