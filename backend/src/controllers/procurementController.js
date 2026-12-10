@@ -164,7 +164,7 @@ const receivePurchase = asyncHandler(async (req, res) => {
 });
 
 const updateRequest = asyncHandler(async (req, res) => {
-  const doc = await PurchaseRequest.findById(req.params.id);
+  const doc = await Procurement.findById(req.params.id);
   if (!doc) throw new AppError("Purchase request not found.", 404);
   if (!["PENDING", "PENDING_APPROVAL"].includes(doc.status)) {
     throw new AppError("Only pending purchase requests can be updated.", 409);
