@@ -176,6 +176,12 @@ export const v1Api = {
       body: JSON.stringify(payload),
     }),
 
+  updateProcurement: (id, payload) =>
+    requestV1(`/api/v1/procurement/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
   approveProcurement: (id) =>
     requestV1(`/api/v1/procurement/${id}/approve`, { method: "POST" }),
 

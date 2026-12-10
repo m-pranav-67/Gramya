@@ -861,6 +861,9 @@ export default function ModulePage() {
                   }));
                   await v1Api.receiveProcurement(editingItem._id, { items });
                   toast("Procurement materials marked received.");
+                } else if (editingItem?._id) {
+                  await v1Api.updateProcurement(editingItem._id, payload);
+                  toast("Procurement request updated successfully.");
                 } else {
                   await v1Api.createProcurement(payload);
                   toast("Procurement request created successfully.");
@@ -1277,6 +1280,7 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                             <>
                                 {(editingItem.status === "PENDING" || editingItem.status === "PENDING_APPROVAL") && (
                                     <>
+                                        <button type="submit" className="button button-secondary" disabled={submitting}>Save</button>
                                         <button type="button" className="button button-secondary" disabled={submitting} onClick={() => onSave({ _action: "reject" })}>Reject</button>
                                         <button type="button" className="button button-primary" disabled={submitting} onClick={() => onSave({ _action: "approve" })}><Check size={16} /> Approve</button>
                                     </>

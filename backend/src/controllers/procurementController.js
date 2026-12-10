@@ -163,10 +163,30 @@ const receivePurchase = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "Inventory receipt recorded.", data: { request } });
 });
 
+const updateRequest = asyncHandler(async (req, res) => {
+  const doc = await PurchaseRequest.findById(req.params.id);
+  if (!doc) throw new AppError("Purchase request not found.", 404);
+  if (!["PENDING", "PENDING_APPROVAL"].includes(doc.status)) {
+    throw new AppError("Only pending purchase requests can be updated.", 409);
+  }
+  if (req.user.role === "CLUSTER_MANAGER" && String(req.user.cluster) !== String(doc.cluster)) {
+    throw new AppError("You may only update purchase requests in your assigned cluster.", 403);
+  }
+  const { items, notes, cluster } = req.body || {};
+  if (Array.isArray(items) && items.length > 0) {
+    doc.items = items;
+  }
+  if (notes !== undefined) doc.notes = notes;
+  if (cluster && req.user.role === "SUPER_ADMIN") doc.cluster = cluster;
+  await doc.save();
+  res.json({ success: true, message: "Purchase request updated successfully.", data: { item: doc } });
+});
+
 module.exports = {
   approveRequest,
   confirmPurchase,
   createRequest,
+  updateRequest,
   listRequests,
   receivePurchase,
   rejectRequest,
