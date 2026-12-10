@@ -995,12 +995,12 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
     const [region, setRegion] = useState(editingItem?.region || "Tamil Nadu");
     const [address, setAddress] = useState(editingItem?.address || "");
 
-    const [materialName, setMaterialName] = useState(editingItem?.materialName || "");
-    const [unit, setUnit] = useState(editingItem?.unit || "kg");
+    const [materialName, setMaterialName] = useState(editingItem?.materialName || editingItem?.items?.[0]?.materialName || "");
+    const [unit, setUnit] = useState(editingItem?.unit || editingItem?.items?.[0]?.unit || "kg");
     const [onHand, setOnHand] = useState(editingItem?.onHand ?? 0);
     const [reserved, setReserved] = useState(editingItem?.reserved ?? 0);
     const [reorderLevel, setReorderLevel] = useState(editingItem?.reorderLevel ?? 10);
-    const [unitCost, setUnitCost] = useState(editingItem?.unitCost ?? 0);
+    const [unitCost, setUnitCost] = useState(editingItem?.unitCost ?? editingItem?.items?.[0]?.estimatedUnitCost ?? 0);
     const [supplier, setSupplier] = useState(editingItem?.supplier || "");
 
     const [requestNumber, setRequestNumber] = useState(editingItem?.requestNumber || `PR-${String(Date.now()).slice(-4)}`);
