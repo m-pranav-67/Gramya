@@ -1022,30 +1022,30 @@ export default function ModulePage() {
                 </section>
             </div>
         )}
-      {selectedAudit && moduleId === "audit" && (
-        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedAudit(null); }}>
-          <section className="modal-card" role="dialog" aria-modal="true">
-            <div className="modal-heading">
-              <div>
-                <span className="eyebrow">ADMINISTRATION · AUDIT LOG</span>
-                <h2>Audit Log Details</h2>
-              </div>
-              <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedAudit(null)}><X size={18} /></button>
+        {selectedAudit && moduleId === "audit" && (
+            <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedAudit(null); }}>
+                <section className="modal-card" role="dialog" aria-modal="true">
+                    <div className="modal-heading">
+                        <div>
+                            <span className="eyebrow">ADMINISTRATION · AUDIT LOG</span>
+                            <h2>Audit Log Details</h2>
+                        </div>
+                        <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedAudit(null)}><X size={18} /></button>
+                    </div>
+                    <div className="form-grid">
+                        <label className="form-field"><span>Time</span><input value={selectedAudit.Time || "—"} readOnly disabled /></label>
+                        <label className="form-field"><span>User</span><input value={selectedAudit.User || "—"} readOnly disabled /></label>
+                        <label className="form-field form-full"><span>Action</span><input value={selectedAudit.Action || "—"} readOnly disabled /></label>
+                        <label className="form-field"><span>Record</span><input value={selectedAudit.Record || "—"} readOnly disabled /></label>
+                        <label className="form-field"><span>Source</span><input value={selectedAudit.Source || "—"} readOnly disabled /></label>
+                        <label className="form-field form-full"><span>Status</span><input value={selectedAudit.Status || "—"} readOnly disabled /></label>
+                    </div>
+                    <div className="modal-actions">
+                        <button type="button" className="button button-primary" onClick={() => setSelectedAudit(null)}>Close</button>
+                    </div>
+                </section>
             </div>
-            <div className="form-grid">
-              <label className="form-field"><span>Time</span><input value={selectedAudit.Time || "—"} readOnly disabled /></label>
-              <label className="form-field"><span>User</span><input value={selectedAudit.User || "—"} readOnly disabled /></label>
-              <label className="form-field form-full"><span>Action</span><input value={selectedAudit.Action || "—"} readOnly disabled /></label>
-              <label className="form-field"><span>Record</span><input value={selectedAudit.Record || "—"} readOnly disabled /></label>
-              <label className="form-field"><span>Source</span><input value={selectedAudit.Source || "—"} readOnly disabled /></label>
-              <label className="form-field form-full"><span>Status</span><input value={selectedAudit.Status || "—"} readOnly disabled /></label>
-            </div>
-            <div className="modal-actions">
-              <button type="button" className="button button-primary" onClick={() => setSelectedAudit(null)}>Close</button>
-            </div>
-          </section>
-        </div>
-      )}
+        )}
       {selectedSetting && moduleId === "settings" && (
         <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedSetting(null); }}>
           <section className="modal-card" role="dialog" aria-modal="true">

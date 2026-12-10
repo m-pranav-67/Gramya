@@ -72,88 +72,88 @@ export default function Dashboard({ role }) {
   if (role === "Corporate Buyer")
     return <BuyerHome />;
 
-    const lowMaterials = materials.filter((m) => (m.onHand ?? 0) <= (m.reorderLevel ?? 0)).length;
-    const artisansCount = artisans.length;
-    const activeOrdersCount = orders.filter((o) => !["FULFILLED", "CANCELLED"].includes(o.status)).length;
-    const totalOrderValue = orders.reduce((sum, o) => sum + (o.orderValue ?? 0), 0);
-    const activeClustersCount = clusters.filter((c) => c.isActive !== false).length;
-    const totalArtisanEarnings = 0;
-    const totalProduced = tasks.reduce((s, t) => s + (t.completedQuantity || 0), 0);
-    const weeklyProduction = useMemo(() => {
-        const now = new Date();
-        const sevenDaysAgo = new Date(now.getTime() - 7 * 86400000);
-        const byDay = new Map();
-        for (const t of tasks) {
-            const d = t.updatedAt || t.createdAt || t.dueDate;
-            const parsed = d ? new Date(d) : null;
-            if (!parsed || Number.isNaN(parsed.getTime()) || parsed < sevenDaysAgo) continue;
-            const isoKey = parsed.toISOString().slice(0, 10);
-            const day = parsed.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
-            const entry = byDay.get(isoKey) || { isoKey, day, actual: 0, planned: 0 };
-            entry.actual += t.completedQuantity || 0;
-            entry.planned += t.quantity || 0;
-            byDay.set(isoKey, entry);
-        }
-        return Array.from(byDay.values()).sort((a, b) => a.isoKey.localeCompare(b.isoKey));
-    }, [tasks]);
-    const activity = useMemo(() => {
-        const events = [
-            ...orders.map((o) => {
-                const name = o.buyerName || "Corporate Buyer";
-                const d = o.updatedAt || o.createdAt;
-                return {
-                    person: name,
-                    action: `Order ${o.orderNumber || o._id?.slice(-6)} · ${o.status || "SUBMITTED"}`,
-                    time: shortDate(d),
-                    ts: d ? new Date(d).getTime() : 0,
-                    initials: name.slice(0, 2).toUpperCase(),
-                    color: "green",
-                };
-            }),
-            ...tasks.map((t) => {
-                const name = t.artisan?.name || "Artisan";
-                const d = t.updatedAt || t.createdAt;
-                return {
-                    person: name,
-                    action: `Task ${t.completedQuantity || 0}/${t.quantity || 0} units · ${t.status || "ACTIVE"}`,
-                    time: shortDate(d),
-                    ts: d ? new Date(d).getTime() : 0,
-                    initials: name.slice(0, 2).toUpperCase(),
-                    color: "amber",
-                };
-            }),
-        ];
-        return events.sort((a, b) => b.ts - a.ts).slice(0, 4);
-    }, [orders, tasks]);
+  const lowMaterials = materials.filter((m) => (m.onHand ?? 0) <= (m.reorderLevel ?? 0)).length;
+  const artisansCount = artisans.length;
+  const activeOrdersCount = orders.filter((o) => !["FULFILLED", "CANCELLED"].includes(o.status)).length;
+  const totalOrderValue = orders.reduce((sum, o) => sum + (o.orderValue ?? 0), 0);
+  const activeClustersCount = clusters.filter((c) => c.isActive !== false).length;
+  const totalArtisanEarnings = 0;
+  const totalProduced = tasks.reduce((s, t) => s + (t.completedQuantity || 0), 0);
+  const weeklyProduction = useMemo(() => {
     const now = new Date();
-    const clusterPerformance = clusters.map((c) => {
-        const cid = String(c._id);
-        const units = tasks
-            .filter((t) => {
-                if (String(t.cluster?._id || t.cluster) !== cid) return false;
-                const d = t.updatedAt || t.createdAt || t.dueDate;
-                const parsed = d ? new Date(d) : null;
-                return parsed && !Number.isNaN(parsed.getTime())
-                    && parsed.getUTCFullYear() === now.getUTCFullYear()
-                    && parsed.getUTCMonth() === now.getUTCMonth();
-            })
-            .reduce((s, t) => s + (t.completedQuantity || 0), 0);
-        const weeklyCap = artisans
-            .filter((a) => String(a.cluster?._id || a.cluster) === cid)
-            .reduce((s, a) => s + (a.weeklyCapacity || 0), 0);
-        const monthlyCap = weeklyCap * 4;
-        const capacity = monthlyCap > 0 ? Math.min(100, Math.round((units / monthlyCap) * 100)) : 0;
-        return { name: c.name, units, capacity, color: "#2d6a4f" };
-    });
-    return (<div className="page dashboard-page">
-      <PageHeader eyebrow="Tuesday, 8 December 2026" title="Good morning, Dharsan" description="Here’s the pulse of your artisan network today." actions={<>
-            <span className="button button-secondary" aria-label="Dashboard date range: this week">
-              <CalendarDays size={16}/> This week <span className="button-caret">⌄</span>
-            </span>
-            <Link className="button button-primary" to="/orders">
-              <Plus size={17}/> New order
-            </Link>
-          </>}/>
+    const sevenDaysAgo = new Date(now.getTime() - 7 * 86400000);
+    const byDay = new Map();
+    for (const t of tasks) {
+      const d = t.updatedAt || t.createdAt || t.dueDate;
+      const parsed = d ? new Date(d) : null;
+      if (!parsed || Number.isNaN(parsed.getTime()) || parsed < sevenDaysAgo) continue;
+      const isoKey = parsed.toISOString().slice(0, 10);
+      const day = parsed.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+      const entry = byDay.get(isoKey) || { isoKey, day, actual: 0, planned: 0 };
+      entry.actual += t.completedQuantity || 0;
+      entry.planned += t.quantity || 0;
+      byDay.set(isoKey, entry);
+    }
+    return Array.from(byDay.values()).sort((a, b) => a.isoKey.localeCompare(b.isoKey));
+  }, [tasks]);
+  const activity = useMemo(() => {
+    const events = [
+      ...orders.map((o) => {
+        const name = o.buyerName || "Corporate Buyer";
+        const d = o.updatedAt || o.createdAt;
+        return {
+          person: name,
+          action: `Order ${o.orderNumber || o._id?.slice(-6)} · ${o.status || "SUBMITTED"}`,
+          time: shortDate(d),
+          ts: d ? new Date(d).getTime() : 0,
+          initials: name.slice(0, 2).toUpperCase(),
+          color: "green",
+        };
+      }),
+      ...tasks.map((t) => {
+        const name = t.artisan?.name || "Artisan";
+        const d = t.updatedAt || t.createdAt;
+        return {
+          person: name,
+          action: `Task ${t.completedQuantity || 0}/${t.quantity || 0} units · ${t.status || "ACTIVE"}`,
+          time: shortDate(d),
+          ts: d ? new Date(d).getTime() : 0,
+          initials: name.slice(0, 2).toUpperCase(),
+          color: "amber",
+        };
+      }),
+    ];
+    return events.sort((a, b) => b.ts - a.ts).slice(0, 4);
+  }, [orders, tasks]);
+  const now = new Date();
+  const clusterPerformance = clusters.map((c) => {
+    const cid = String(c._id);
+    const units = tasks
+      .filter((t) => {
+        if (String(t.cluster?._id || t.cluster) !== cid) return false;
+        const d = t.updatedAt || t.createdAt || t.dueDate;
+        const parsed = d ? new Date(d) : null;
+        return parsed && !Number.isNaN(parsed.getTime())
+          && parsed.getUTCFullYear() === now.getUTCFullYear()
+          && parsed.getUTCMonth() === now.getUTCMonth();
+      })
+      .reduce((s, t) => s + (t.completedQuantity || 0), 0);
+    const weeklyCap = artisans
+      .filter((a) => String(a.cluster?._id || a.cluster) === cid)
+      .reduce((s, a) => s + (a.weeklyCapacity || 0), 0);
+    const monthlyCap = weeklyCap * 4;
+    const capacity = monthlyCap > 0 ? Math.min(100, Math.round((units / monthlyCap) * 100)) : 0;
+    return { name: c.name, units, capacity, color: "#2d6a4f" };
+  });
+  return (<div className="page dashboard-page">
+    <PageHeader eyebrow="Tuesday, 8 December 2026" title="Good morning, Dharsan" description="Here’s the pulse of your artisan network today." actions={<>
+      <span className="button button-secondary" aria-label="Dashboard date range: this week">
+        <CalendarDays size={16} /> This week <span className="button-caret">⌄</span>
+      </span>
+      <Link className="button button-primary" to="/orders">
+        <Plus size={17} /> New order
+      </Link>
+    </>} />
 
     <div className="dashboard-kpis">
       <KpiCard label="Active orders" value={loading ? "…" : String(activeOrdersCount)} change={`${orders.length} total`} icon={<BriefcaseBusiness size={17} />} tone="green" />

@@ -23,8 +23,12 @@ async function startServer() {
 }
 
 if (require.main === module) {
-  startServer().catch(() => {
-    console.error("GRAMYA API startup failed. Check environment configuration and MongoDB availability.");
+  startServer().catch((error) => {
+    console.error("GRAMYA API startup failed.", {
+      name: error?.name,
+      message: error?.message,
+      stack: error?.stack,
+    });
     process.exitCode = 1;
   });
 }
