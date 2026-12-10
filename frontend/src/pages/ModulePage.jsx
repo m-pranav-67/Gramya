@@ -945,45 +945,45 @@ export default function ModulePage() {
                 }}
             />
         )}
-      {publicPassportOpen && moduleId === "impact" && (() => {
-        const activePassport = selectedPassport || rows[0] || {};
-        return (
-        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setPublicPassportOpen(false); }}>
-          <section className="modal-card" role="dialog" aria-modal="true">
-            <div className="modal-heading">
-              <div>
-                <span className="eyebrow">PUBLIC IMPACT PASSPORT · VERIFIED</span>
-                <h2>{activePassport.Passport || "—"} — {activePassport.Buyer || "Corporate Buyer"}</h2>
-              </div>
-              <button className="icon-button" aria-label="Close dialog" onClick={() => setPublicPassportOpen(false)}><X size={18} /></button>
-            </div>
-            <div className="form-grid">
-              <label className="form-field"><span>Order</span><input value={activePassport.Order || "—"} readOnly disabled /></label>
-              <label className="form-field"><span>Status</span><input value={activePassport.Status || "Ready to share"} readOnly disabled /></label>
-              <label className="form-field form-full"><span>Product</span><input value={activePassport.Product || "—"} readOnly disabled /></label>
-              <label className="form-field"><span>Cluster</span><input value={activePassport.Cluster || "—"} readOnly disabled /></label>
-              <label className="form-field"><span>Artisans</span><input value={activePassport.Artisans ?? "—"} readOnly disabled /></label>
-              <label className="form-field form-full"><span>Verified earnings</span><input value={activePassport["Verified earnings"] || "—"} readOnly disabled /></label>
-            </div>
-            <div className="modal-actions">
-              <button type="button" className="button button-primary" onClick={() => setPublicPassportOpen(false)}>Close</button>
-            </div>
-          </section>
-        </div>
-        );
-      })()}
+        {publicPassportOpen && moduleId === "impact" && (() => {
+            const activePassport = selectedPassport || rows[0] || {};
+            return (
+                <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setPublicPassportOpen(false); }}>
+                    <section className="modal-card" role="dialog" aria-modal="true">
+                        <div className="modal-heading">
+                            <div>
+                                <span className="eyebrow">PUBLIC IMPACT PASSPORT · VERIFIED</span>
+                                <h2>{activePassport.Passport || "—"} — {activePassport.Buyer || "Corporate Buyer"}</h2>
+                            </div>
+                            <button className="icon-button" aria-label="Close dialog" onClick={() => setPublicPassportOpen(false)}><X size={18} /></button>
+                        </div>
+                        <div className="form-grid">
+                            <label className="form-field"><span>Order</span><input value={activePassport.Order || "—"} readOnly disabled /></label>
+                            <label className="form-field"><span>Status</span><input value={activePassport.Status || "Ready to share"} readOnly disabled /></label>
+                            <label className="form-field form-full"><span>Product</span><input value={activePassport.Product || "—"} readOnly disabled /></label>
+                            <label className="form-field"><span>Cluster</span><input value={activePassport.Cluster || "—"} readOnly disabled /></label>
+                            <label className="form-field"><span>Artisans</span><input value={activePassport.Artisans ?? "—"} readOnly disabled /></label>
+                            <label className="form-field form-full"><span>Verified earnings</span><input value={activePassport["Verified earnings"] || "—"} readOnly disabled /></label>
+                        </div>
+                        <div className="modal-actions">
+                            <button type="button" className="button button-primary" onClick={() => setPublicPassportOpen(false)}>Close</button>
+                        </div>
+                    </section>
+                </div>
+            );
+        })()}
       {selectedUser && moduleId === "users" && (
         <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedUser(null); }}>
           <section className="modal-card" role="dialog" aria-modal="true">
             <div className="modal-heading">
               <div>
                 <span className="eyebrow">ADMINISTRATION · USER DETAILS</span>
-                <h2>{selectedUser.Name || "User Details"}</h2>
+                <h2>{selectedUser.User || selectedUser.Name || "User Details"}</h2>
               </div>
               <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedUser(null)}><X size={18} /></button>
             </div>
             <div className="form-grid">
-              <label className="form-field"><span>Full name</span><input value={selectedUser.Name || "—"} readOnly disabled /></label>
+              <label className="form-field"><span>Full name</span><input value={selectedUser.User || selectedUser.Name || "—"} readOnly disabled /></label>
               <label className="form-field"><span>Email</span><input value={selectedUser.Email || "—"} readOnly disabled /></label>
               <label className="form-field"><span>Role</span><input value={selectedUser.Role || "—"} readOnly disabled /></label>
               <label className="form-field"><span>Last active</span><input value={selectedUser["Last active"] || "—"} readOnly disabled /></label>
