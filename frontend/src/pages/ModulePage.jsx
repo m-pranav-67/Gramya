@@ -1172,6 +1172,81 @@ export default function ModulePage() {
                 </section>
             </div>
         )}
+        {batchModalOpen && (
+            <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="create-batch-title">
+                <div className="modal-card" style={{ maxWidth: 480 }}>
+                    <div className="modal-header">
+                        <div>
+                            <span className="modal-eyebrow">TRACEABILITY · PRODUCTION BATCH</span>
+                            <h2 id="create-batch-title">Create production batch</h2>
+                        </div>
+                        <button className="icon-button" aria-label="Close" onClick={() => setBatchModalOpen(false)}>
+                            <X size={18} />
+                        </button>
+                    </div>
+                    <form
+                        className="form-grid"
+                        onSubmit={async (e) => {
+                            e.preventDefault();
+                            if (!batchForm.order) {
+                                toast("Please select an eligible order.", "error");
+                                return;
+                            }
+                            setSavingBatch(true);
+                            try {
+                                await v1Api.createBatch({
+                                    order: batchForm.order,
+                                    quantity: batchForm.quantity ? Number(batchForm.quantity) : undefined,
+                                });
+                                toast("Production batch created and queued for quality inspection.");
+                                setBatchModalOpen(false);
+                                await loadApiData();
+                            } catch (err) {
+                                toast(err instanceof Error ? err.message : "Failed to create production batch.", "error");
+                            } finally {
+                                setSavingBatch(false);
+                            }
+                        }}
+                    >
+                        <label className="form-field form-full">
+                            <span>Corporate order *</span>
+                            <select
+                                required
+                                value={batchForm.order}
+                                onChange={(e) => setBatchForm((prev) => ({ ...prev, order: e.target.value }))}
+                            >
+                                <option value="">Select an order in planning/production</option>
+                                {refOrders
+                                    .filter((o) => ["PLANNING", "IN_PRODUCTION", "QUALITY_CHECK"].includes(o.status))
+                                    .map((o) => (
+                                        <option key={o._id} value={o._id}>
+                                            {o.orderNumber} — {o.buyerName || o.clientName || "Order"} ({o.status})
+                                        </option>
+                                    ))}
+                            </select>
+                        </label>
+                        <label className="form-field form-full">
+                            <span>Batch quantity (optional — defaults to task quantity)</span>
+                            <input
+                                type="number"
+                                min={1}
+                                value={batchForm.quantity}
+                                onChange={(e) => setBatchForm((prev) => ({ ...prev, quantity: e.target.value }))}
+                                placeholder="e.g. 10"
+                            />
+                        </label>
+                        <div className="modal-actions form-full" style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+                            <button type="button" className="button button-secondary" onClick={() => setBatchModalOpen(false)}>
+                                Cancel
+                            </button>
+                            <button type="submit" className="button button-primary" disabled={savingBatch}>
+                                {savingBatch ? "Creating..." : "Create batch"}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        )}
     </div>);
 }
 function ModuleMetricIcon({ index }) {
@@ -1630,81 +1705,6 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
                     </div>
                 </form>
             </section>
-        {batchModalOpen && (
-            <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="create-batch-title">
-                <div className="modal-card" style={{ maxWidth: 480 }}>
-                    <div className="modal-header">
-                        <div>
-                            <span className="modal-eyebrow">TRACEABILITY · PRODUCTION BATCH</span>
-                            <h2 id="create-batch-title">Create production batch</h2>
-                        </div>
-                        <button className="icon-button" aria-label="Close" onClick={() => setBatchModalOpen(false)}>
-                            <X size={18} />
-                        </button>
-                    </div>
-                    <form
-                        className="form-grid"
-                        onSubmit={async (e) => {
-                            e.preventDefault();
-                            if (!batchForm.order) {
-                                toast("Please select an eligible order.", "error");
-                                return;
-                            }
-                            setSavingBatch(true);
-                            try {
-                                await v1Api.createBatch({
-                                    order: batchForm.order,
-                                    quantity: batchForm.quantity ? Number(batchForm.quantity) : undefined,
-                                });
-                                toast("Production batch created and queued for quality inspection.");
-                                setBatchModalOpen(false);
-                                await loadApiData();
-                            } catch (err) {
-                                toast(err instanceof Error ? err.message : "Failed to create production batch.", "error");
-                            } finally {
-                                setSavingBatch(false);
-                            }
-                        }}
-                    >
-                        <label className="form-field form-full">
-                            <span>Corporate order *</span>
-                            <select
-                                required
-                                value={batchForm.order}
-                                onChange={(e) => setBatchForm((prev) => ({ ...prev, order: e.target.value }))}
-                            >
-                                <option value="">Select an order in planning/production</option>
-                                {refOrders
-                                    .filter((o) => ["PLANNING", "IN_PRODUCTION", "QUALITY_CHECK"].includes(o.status))
-                                    .map((o) => (
-                                        <option key={o._id} value={o._id}>
-                                            {o.orderNumber} — {o.buyerName || o.clientName || "Order"} ({o.status})
-                                        </option>
-                                    ))}
-                            </select>
-                        </label>
-                        <label className="form-field form-full">
-                            <span>Batch quantity (optional — defaults to task quantity)</span>
-                            <input
-                                type="number"
-                                min={1}
-                                value={batchForm.quantity}
-                                onChange={(e) => setBatchForm((prev) => ({ ...prev, quantity: e.target.value }))}
-                                placeholder="e.g. 10"
-                            />
-                        </label>
-                        <div className="modal-actions form-full" style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-                            <button type="button" className="button button-secondary" onClick={() => setBatchModalOpen(false)}>
-                                Cancel
-                            </button>
-                            <button type="submit" className="button button-primary" disabled={savingBatch}>
-                                {savingBatch ? "Creating..." : "Create batch"}
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        )}
         </div>
     );
 }
