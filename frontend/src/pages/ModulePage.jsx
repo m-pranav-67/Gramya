@@ -577,6 +577,16 @@ export default function ModulePage() {
         if (moduleId === "batches") {
             const eligible = refOrders.filter((o) => ["PLANNING", "IN_PRODUCTION", "QUALITY_CHECK"].includes(o.status));
             setBatchForm({ order: eligible[0]?._id || "", quantity: "" });
+            if (refOrders.length === 0) {
+                v1Api.listOrders({ page: 1, limit: 100 })
+                    .then((d) => {
+                        const items = Array.isArray(d?.items) ? d.items : [];
+                        setRefOrders(items);
+                        const firstEligible = items.find((o) => ["PLANNING", "IN_PRODUCTION", "QUALITY_CHECK"].includes(o.status));
+                        if (firstEligible) setBatchForm((prev) => ({ ...prev, order: prev.order || firstEligible._id }));
+                    })
+                    .catch(() => {});
+            }
             setBatchModalOpen(true);
             return;
         }
@@ -687,6 +697,16 @@ export default function ModulePage() {
         if (moduleId === "batches") {
             const eligible = refOrders.filter((o) => ["PLANNING", "IN_PRODUCTION", "QUALITY_CHECK"].includes(o.status));
             setBatchForm({ order: eligible[0]?._id || "", quantity: "" });
+            if (refOrders.length === 0) {
+                v1Api.listOrders({ page: 1, limit: 100 })
+                    .then((d) => {
+                        const items = Array.isArray(d?.items) ? d.items : [];
+                        setRefOrders(items);
+                        const firstEligible = items.find((o) => ["PLANNING", "IN_PRODUCTION", "QUALITY_CHECK"].includes(o.status));
+                        if (firstEligible) setBatchForm((prev) => ({ ...prev, order: prev.order || firstEligible._id }));
+                    })
+                    .catch(() => {});
+            }
             setBatchModalOpen(true);
             return;
         }
@@ -773,6 +793,16 @@ export default function ModulePage() {
         if (moduleId === "batches") {
             const eligible = refOrders.filter((o) => ["PLANNING", "IN_PRODUCTION", "QUALITY_CHECK"].includes(o.status));
             setBatchForm({ order: eligible[0]?._id || "", quantity: "" });
+            if (refOrders.length === 0) {
+                v1Api.listOrders({ page: 1, limit: 100 })
+                    .then((d) => {
+                        const items = Array.isArray(d?.items) ? d.items : [];
+                        setRefOrders(items);
+                        const firstEligible = items.find((o) => ["PLANNING", "IN_PRODUCTION", "QUALITY_CHECK"].includes(o.status));
+                        if (firstEligible) setBatchForm((prev) => ({ ...prev, order: prev.order || firstEligible._id }));
+                    })
+                    .catch(() => {});
+            }
             setBatchModalOpen(true);
             return;
         }
