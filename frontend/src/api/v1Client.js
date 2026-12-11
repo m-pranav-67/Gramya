@@ -266,6 +266,11 @@ export const v1Api = {
     params.set("limit", String(limit));
     return requestV1(`/api/v1/batches?${params.toString()}`);
   },
+  createBatch: (payload) =>
+    requestV1("/api/v1/batches", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 
   listAttendance: ({ page = 1, limit = 100 } = {}) => {
     const params = new URLSearchParams();

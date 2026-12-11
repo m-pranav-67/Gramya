@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Artisan = require("../models/Artisan");
 const CorporateOrder = require("../models/CorporateOrder");
+const ProductionTask = require("../models/ProductionTask");
 const ProductBatch = require("../models/ProductBatch");
 const AppError = require("../utils/AppError");
 const asyncHandler = require("../utils/asyncHandler");
@@ -54,4 +55,46 @@ const traceBatch = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { listBatches, traceBatch };
+const createBatch = asyncHandler(async (req, res) => {
+  const { order: orderId, task: taskId, quantity, batchNumber } = req.body || {};
+  if (!orderId) {
+    throw new AppError("order is required to create a production batch.", 400);
+  }
+  const order = await CorporateOrder.findById(orderId);
+  if (!order) {
+    throw new AppError("Corporate order not found.", 404);
+  }
+  if (req.user.role === "CLUSTER_MANAGER" && String(order.cluster) !== String(req.user.cluster)) {
+    throw new AppError("You may only create batches for orders in your assigned cluster.", 403);
+  }
+  const taskQuery = taskId ? { _id: taskId, order: order._id } : { order: order._id };
+  const task = await ProductionTask.findOne(taskQuery).sort({ createdAt: -1 });
+  if (!task) {
+    throw new AppError("No production task found for this order. Create a production task first.", 400);
+  }
+  const resolvedQuantity = Number(quantity ?? (task.completedQuantity > 0 ? task.completedQuantity : task.quantity));
+  if (!Number.isFinite(resolvedQuantity) || resolvedQuantity < 1) {
+    throw new AppError("quantity must be at least 1.", 400);
+  }
+  const resolvedBatchNumber = (batchNumber && String(batchNumber).trim().toUpperCase())
+    || `BT-${Date.now().toString(36).toUpperCase()}`;
+
+  const batch = await ProductBatch.create({
+    batchNumber: resolvedBatchNumber,
+    order: order._id,
+    task: task._id,
+    product: task.product,
+    artisan: task.artisan,
+    cluster: task.cluster,
+    quantity: resolvedQuantity,
+    status: "AWAITING_QUALITY",
+    producedAt: new Date(),
+  });
+  res.status(201).json({
+    success: true,
+    message: "Production batch created successfully.",
+    data: { batch },
+  });
+});
+
+module.exports = { createBatch, listBatches, traceBatch };
