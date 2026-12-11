@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { Activity, Archive, ArrowUpRight, Bell, Boxes, BriefcaseBusiness, CalendarDays, ChartNoAxesCombined, ChevronDown, ChevronLeft, CircleHelp, ClipboardCheck, ClipboardList, CreditCard, Factory, FileClock, Flower2, Gauge, Gift, HandCoins, Handshake, House, Leaf, Menu, Package, Search, Settings, Shield, ShoppingBasket, Sparkles, Sprout, Truck, Users, Wallet, X, } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Activity, Archive, ArrowUpRight, Bell, Boxes, BriefcaseBusiness, CalendarDays, ChartNoAxesCombined, ChevronDown, ChevronLeft, CircleHelp, ClipboardCheck, ClipboardList, CreditCard, Factory, FileClock, Flower2, Gauge, Gift, HandCoins, Handshake, House, Languages, Leaf, Menu, Package, Search, Settings, Shield, ShoppingBasket, Sparkles, Sprout, Truck, Users, Wallet, X, } from "lucide-react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { clusters } from "../data/mockData";
 import { v1Api } from "../api/v1Client";
+import { applyLanguage, getSavedLanguage } from "../utils/tamilTranslator";
 const groups = [
     { label: "Overview", items: [
             { label: "Dashboard", path: "/dashboard", icon: House },
@@ -66,6 +67,7 @@ export default function AppShell({ role, onRoleChange, }) {
     const [collapsed, setCollapsed] = useState(false);
     const [notificationOpen, setNotificationOpen] = useState(false);
     const [roleOpen, setRoleOpen] = useState(false);
+    const [lang, setLang] = useState(() => getSavedLanguage());
     const [cluster, setCluster] = useState("All clusters");
     const [search, setSearch] = useState("");
     const navigate = useNavigate();
@@ -101,6 +103,14 @@ export default function AppShell({ role, onRoleChange, }) {
         navigate(`/orders?search=${encodeURIComponent(search.trim())}`);
         setMobileOpen(false);
     };
+    useEffect(() => {
+        applyLanguage(lang);
+    }, [lang]);
+
+    const toggleLanguage = () => {
+        setLang((prev) => (prev === "ta" ? "en" : "ta"));
+    };
+
     const handleLogout = async () => {
         setRoleOpen(false);
         await v1Api.logout().catch(() => {});
@@ -188,6 +198,18 @@ export default function AppShell({ role, onRoleChange, }) {
                 <button className="text-button" onClick={() => { setNotificationOpen(false); navigate("/inventory"); }}>View all activity <ArrowUpRight size={14}/></button>
               </div>)}
           </div>
+          <button
+            type="button"
+            className="icon-button"
+            data-no-translate="true"
+            onClick={toggleLanguage}
+            aria-label={lang === "ta" ? "Switch to English" : "தமிழ் மொழிக்கு மாற்று"}
+            title={lang === "ta" ? "Switch to English" : "Switch to Tamil (தமிழ்)"}
+            style={{ width: "auto", padding: "0 10px", gap: 6, fontSize: 12, fontWeight: 600 }}
+          >
+            <Languages size={16}/>
+            <span>{lang === "ta" ? "English" : "தமிழ்"}</span>
+          </button>
           <button className="icon-button help-button" aria-label="Help and support" onClick={() => navigate("/settings")}><CircleHelp size={18}/></button>
           <div className="profile-wrap">
             <button className="profile-button" aria-expanded={roleOpen} onClick={() => setRoleOpen((value) => !value)}>
