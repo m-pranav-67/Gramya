@@ -1236,7 +1236,7 @@ export default function ModulePage() {
                                 });
                                 toast("Production batch created and queued for quality inspection.");
                                 setBatchModalOpen(false);
-                                await loadApiData();
+                                await loadApiModule();
                             } catch (err) {
                                 toast(err instanceof Error ? err.message : "Failed to create production batch.", "error");
                             } finally {
