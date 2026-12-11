@@ -684,6 +684,12 @@ export default function ModulePage() {
         }
     };
     const mainAction = () => {
+        if (moduleId === "batches") {
+            const eligible = refOrders.filter((o) => ["PLANNING", "IN_PRODUCTION", "QUALITY_CHECK"].includes(o.status));
+            setBatchForm({ order: eligible[0]?._id || "", quantity: "" });
+            setBatchModalOpen(true);
+            return;
+        }
         if (isApiModule || moduleId === "users") {
             setEditingItem(null);
             if (moduleId === "users" && clusters.length === 0) {
