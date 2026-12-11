@@ -585,7 +585,7 @@ export default function ModulePage() {
                         const firstEligible = items.find((o) => ["PLANNING", "IN_PRODUCTION", "QUALITY_CHECK"].includes(o.status));
                         if (firstEligible) setBatchForm((prev) => ({ ...prev, order: prev.order || firstEligible._id }));
                     })
-                    .catch(() => {});
+                    .catch(() => { });
             }
             setBatchModalOpen(true);
             return;
@@ -705,7 +705,7 @@ export default function ModulePage() {
                         const firstEligible = items.find((o) => ["PLANNING", "IN_PRODUCTION", "QUALITY_CHECK"].includes(o.status));
                         if (firstEligible) setBatchForm((prev) => ({ ...prev, order: prev.order || firstEligible._id }));
                     })
-                    .catch(() => {});
+                    .catch(() => { });
             }
             setBatchModalOpen(true);
             return;
@@ -801,7 +801,7 @@ export default function ModulePage() {
                         const firstEligible = items.find((o) => ["PLANNING", "IN_PRODUCTION", "QUALITY_CHECK"].includes(o.status));
                         if (firstEligible) setBatchForm((prev) => ({ ...prev, order: prev.order || firstEligible._id }));
                     })
-                    .catch(() => {});
+                    .catch(() => { });
             }
             setBatchModalOpen(true);
             return;
@@ -1448,7 +1448,12 @@ function ResourceModal({ moduleId, editingItem, clusters, refOrders = [], refPro
             onSave({
                 dispatchNumber: dispatchNumber.trim().toUpperCase(),
                 order: orderId,
-                batches: [batchId],
+                batches: (() => {
+                    const orderApproved = refBatches
+                        .filter((b) => String(b.order?._id || b.order) === String(orderId) && b.status === "APPROVED")
+                        .map((b) => b._id);
+                    return orderApproved.length > 0 ? orderApproved : [batchId];
+                })(),
                 carrier: carrier.trim(),
                 trackingNumber: trackingNumber.trim(),
             });
