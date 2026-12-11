@@ -1052,110 +1052,110 @@ export default function ModulePage() {
                 </section>
             </div>
         )}
-      {selectedSetting && moduleId === "settings" && (
-        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedSetting(null); }}>
-          <section className="modal-card" role="dialog" aria-modal="true">
-            <div className="modal-heading">
-              <div>
-                <span className="eyebrow">ADMINISTRATION · SETTINGS</span>
-                <h2>Settings Details</h2>
-              </div>
-              <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedSetting(null)}><X size={18} /></button>
+        {selectedSetting && moduleId === "settings" && (
+            <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedSetting(null); }}>
+                <section className="modal-card" role="dialog" aria-modal="true">
+                    <div className="modal-heading">
+                        <div>
+                            <span className="eyebrow">ADMINISTRATION · SETTINGS</span>
+                            <h2>Settings Details</h2>
+                        </div>
+                        <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedSetting(null)}><X size={18} /></button>
+                    </div>
+                    <div className="form-grid">
+                        <label className="form-field"><span>Setting</span><input value={selectedSetting.Setting || "—"} readOnly disabled /></label>
+                        <label className="form-field"><span>Value</span><input value={selectedSetting.Value || "—"} readOnly disabled /></label>
+                        <label className="form-field form-full"><span>Description</span><input value={selectedSetting.Description || "—"} readOnly disabled /></label>
+                        <label className="form-field form-full"><span>Status</span><input value={selectedSetting.Status || "—"} readOnly disabled /></label>
+                    </div>
+                    <div className="modal-actions">
+                        <button type="button" className="button button-primary" onClick={() => setSelectedSetting(null)}>Close</button>
+                    </div>
+                </section>
             </div>
-            <div className="form-grid">
-              <label className="form-field"><span>Setting</span><input value={selectedSetting.Setting || "—"} readOnly disabled /></label>
-              <label className="form-field"><span>Value</span><input value={selectedSetting.Value || "—"} readOnly disabled /></label>
-              <label className="form-field form-full"><span>Description</span><input value={selectedSetting.Description || "—"} readOnly disabled /></label>
-              <label className="form-field form-full"><span>Status</span><input value={selectedSetting.Status || "—"} readOnly disabled /></label>
+        )}
+        {selectedCustomer && moduleId === "customers" && (
+            <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedCustomer(null); }}>
+                <section className="modal-card" role="dialog" aria-modal="true">
+                    <div className="modal-heading">
+                        <div>
+                            <span className="eyebrow">BUSINESS · CUSTOMER & BUYER DETAILS</span>
+                            <h2>{selectedCustomer.Buyer || "Customer Details"}</h2>
+                        </div>
+                        <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedCustomer(null)}><X size={18} /></button>
+                    </div>
+                    <div className="form-grid">
+                        <label className="form-field form-full"><span>Buyer / Customer</span><input value={selectedCustomer.Buyer || "—"} readOnly disabled /></label>
+                        <label className="form-field"><span>Active orders</span><input value={selectedCustomer["Active orders"] ?? 0} readOnly disabled /></label>
+                        <label className="form-field"><span>Committed value</span><input value={selectedCustomer["Committed value"] || "—"} readOnly disabled /></label>
+                        <label className="form-field"><span>Last order</span><input value={selectedCustomer["Last order"] || "—"} readOnly disabled /></label>
+                        <label className="form-field"><span>Status</span><input value={selectedCustomer.Status || "Active"} readOnly disabled /></label>
+                    </div>
+                    <div className="modal-actions">
+                        <button type="button" className="button button-primary" onClick={() => setSelectedCustomer(null)}>Close</button>
+                    </div>
+                </section>
             </div>
-            <div className="modal-actions">
-              <button type="button" className="button button-primary" onClick={() => setSelectedSetting(null)}>Close</button>
+        )}
+        {selectedSupplier && moduleId === "suppliers" && (
+            <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedSupplier(null); }}>
+                <section className="modal-card" role="dialog" aria-modal="true">
+                    <div className="modal-heading">
+                        <div>
+                            <span className="eyebrow">SUPPLY CHAIN · SUPPLIER DETAILS</span>
+                            <h2>{selectedSupplier.Supplier || "Supplier Details"}</h2>
+                        </div>
+                        <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedSupplier(null)}><X size={18} /></button>
+                    </div>
+                    <div className="form-grid">
+                        <label className="form-field form-full"><span>Supplier</span><input value={selectedSupplier.Supplier || "—"} readOnly disabled /></label>
+                        <label className="form-field"><span>Materials supplied</span><input value={selectedSupplier["Materials supplied"] ?? 0} readOnly disabled /></label>
+                        <label className="form-field"><span>Status</span><input value={selectedSupplier.Status || "Active"} readOnly disabled /></label>
+                        <label className="form-field form-full">
+                            <span>Inventory materials</span>
+                            <input
+                                value={apiItems
+                                    .filter((item) => ((item.supplier || "").trim() || "Unassigned supplier") === selectedSupplier.Supplier)
+                                    .map((item) => item.materialName)
+                                    .filter(Boolean)
+                                    .join(", ") || "—"}
+                                readOnly
+                                disabled
+                            />
+                        </label>
+                    </div>
+                    <div className="modal-actions">
+                        <button type="button" className="button button-primary" onClick={() => setSelectedSupplier(null)}>Close</button>
+                    </div>
+                </section>
             </div>
-          </section>
-        </div>
-      )}
-      {selectedCustomer && moduleId === "customers" && (
-        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedCustomer(null); }}>
-          <section className="modal-card" role="dialog" aria-modal="true">
-            <div className="modal-heading">
-              <div>
-                <span className="eyebrow">BUSINESS · CUSTOMER & BUYER DETAILS</span>
-                <h2>{selectedCustomer.Buyer || "Customer Details"}</h2>
-              </div>
-              <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedCustomer(null)}><X size={18} /></button>
+        )}
+        {selectedDetail && (
+            <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedDetail(null); }}>
+                <section className="modal-card" role="dialog" aria-modal="true">
+                    <div className="modal-heading">
+                        <div>
+                            <span className="eyebrow">{selectedDetail.eyebrow}</span>
+                            <h2>{selectedDetail.title} Details</h2>
+                        </div>
+                        <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedDetail(null)}><X size={18} /></button>
+                    </div>
+                    <div className="form-grid">
+                        {Object.entries(selectedDetail.row)
+                            .filter(([k]) => k !== "_raw")
+                            .map(([k, v]) => (
+                                <label className="form-field" key={k}>
+                                    <span>{k}</span>
+                                    <input value={v === null || v === undefined || v === "" ? "—" : String(v)} readOnly disabled />
+                                </label>
+                            ))}
+                    </div>
+                    <div className="modal-actions">
+                        <button type="button" className="button button-primary" onClick={() => setSelectedDetail(null)}>Close</button>
+                    </div>
+                </section>
             </div>
-            <div className="form-grid">
-              <label className="form-field form-full"><span>Buyer / Customer</span><input value={selectedCustomer.Buyer || "—"} readOnly disabled /></label>
-              <label className="form-field"><span>Active orders</span><input value={selectedCustomer["Active orders"] ?? 0} readOnly disabled /></label>
-              <label className="form-field"><span>Committed value</span><input value={selectedCustomer["Committed value"] || "—"} readOnly disabled /></label>
-              <label className="form-field"><span>Last order</span><input value={selectedCustomer["Last order"] || "—"} readOnly disabled /></label>
-              <label className="form-field"><span>Status</span><input value={selectedCustomer.Status || "Active"} readOnly disabled /></label>
-            </div>
-            <div className="modal-actions">
-              <button type="button" className="button button-primary" onClick={() => setSelectedCustomer(null)}>Close</button>
-            </div>
-          </section>
-        </div>
-      )}
-      {selectedSupplier && moduleId === "suppliers" && (
-        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedSupplier(null); }}>
-          <section className="modal-card" role="dialog" aria-modal="true">
-            <div className="modal-heading">
-              <div>
-                <span className="eyebrow">SUPPLY CHAIN · SUPPLIER DETAILS</span>
-                <h2>{selectedSupplier.Supplier || "Supplier Details"}</h2>
-              </div>
-              <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedSupplier(null)}><X size={18} /></button>
-            </div>
-            <div className="form-grid">
-              <label className="form-field form-full"><span>Supplier</span><input value={selectedSupplier.Supplier || "—"} readOnly disabled /></label>
-              <label className="form-field"><span>Materials supplied</span><input value={selectedSupplier["Materials supplied"] ?? 0} readOnly disabled /></label>
-              <label className="form-field"><span>Status</span><input value={selectedSupplier.Status || "Active"} readOnly disabled /></label>
-              <label className="form-field form-full">
-                <span>Inventory materials</span>
-                <input
-                  value={apiItems
-                    .filter((item) => ((item.supplier || "").trim() || "Unassigned supplier") === selectedSupplier.Supplier)
-                    .map((item) => item.materialName)
-                    .filter(Boolean)
-                    .join(", ") || "—"}
-                  readOnly
-                  disabled
-                />
-              </label>
-            </div>
-            <div className="modal-actions">
-              <button type="button" className="button button-primary" onClick={() => setSelectedSupplier(null)}>Close</button>
-            </div>
-          </section>
-        </div>
-      )}
-      {selectedDetail && (
-        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelectedDetail(null); }}>
-          <section className="modal-card" role="dialog" aria-modal="true">
-            <div className="modal-heading">
-              <div>
-                <span className="eyebrow">{selectedDetail.eyebrow}</span>
-                <h2>{selectedDetail.title} Details</h2>
-              </div>
-              <button className="icon-button" aria-label="Close dialog" onClick={() => setSelectedDetail(null)}><X size={18} /></button>
-            </div>
-            <div className="form-grid">
-              {Object.entries(selectedDetail.row)
-                .filter(([k]) => k !== "_raw")
-                .map(([k, v]) => (
-                  <label className="form-field" key={k}>
-                    <span>{k}</span>
-                    <input value={v === null || v === undefined || v === "" ? "—" : String(v)} readOnly disabled />
-                  </label>
-                ))}
-            </div>
-            <div className="modal-actions">
-              <button type="button" className="button button-primary" onClick={() => setSelectedDetail(null)}>Close</button>
-            </div>
-          </section>
-        </div>
-      )}
+        )}
     </div>);
 }
 function ModuleMetricIcon({ index }) {

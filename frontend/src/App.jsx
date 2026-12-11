@@ -9,6 +9,8 @@ const FeasibilityPage = lazy(() => import("./pages/Feasibility"));
 const HamperBuilderPage = lazy(() => import("./pages/HamperBuilder"));
 const ModulePage = lazy(() => import("./pages/ModulePage"));
 const CopilotPage = lazy(() => import("./pages/Copilot"));
+const ProfilePage = lazy(() => import("./pages/Profile"));
+const ArtisanRegistrationPage = lazy(() => import("./pages/ArtisanRegistration"));
 const LoginPage = lazy(() => import("./pages/Login"));
 
 function isTokenValid(token) {
@@ -97,6 +99,8 @@ export default function App() {
         <Route path="/feasibility" element={<RoleGate role={role} path="/feasibility"><Suspense fallback={<PageLoading />}><FeasibilityPage /></Suspense></RoleGate>} />
         <Route path="/hamper-builder" element={<RoleGate role={role} path="/hamper-builder"><Suspense fallback={<PageLoading />}><HamperBuilderPage /></Suspense></RoleGate>} />
         <Route path="/copilot" element={<RoleGate role={role} path="/copilot"><Suspense fallback={<PageLoading />}><CopilotPage /></Suspense></RoleGate>} />
+        <Route path="/profile" element={<Suspense fallback={<PageLoading />}><ProfilePage /></Suspense>} />
+        <Route path="/artisan-registration" element={<RoleGate role={role} path="/artisan-registration"><Suspense fallback={<PageLoading />}><ArtisanRegistrationPage /></Suspense></RoleGate>} />
         <Route path="/:moduleId" element={<RoleGate role={role}><Suspense fallback={<PageLoading />}><ModulePage /></Suspense></RoleGate>} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>

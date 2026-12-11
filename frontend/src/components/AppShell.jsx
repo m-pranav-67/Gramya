@@ -20,6 +20,7 @@ const groups = [
         ] },
     { label: "Operations", items: [
             { label: "Artisan Management", path: "/artisans", icon: Users },
+            { label: "Artisan Registration", path: "/artisan-registration", icon: Users },
             { label: "Artisan Clusters", path: "/clusters", icon: Sprout },
             { label: "Task Allocation", path: "/tasks", icon: ClipboardList },
             { label: "Production Tracking", path: "/tracking", icon: Activity },
@@ -51,23 +52,15 @@ const groups = [
 ];
 const roleItems = {
     "Super Admin": groups.flatMap((group) => group.items.map((item) => item.path)),
-    "Cluster Manager": ["/dashboard", "/copilot", "/orders", "/feasibility", "/production-planning", "/capacity", "/artisans", "/clusters", "/tasks", "/tracking", "/quality", "/attendance", "/products", "/inventory", "/procurement", "/earnings", "/payments", "/batches", "/dispatch", "/impact", "/sustainability"],
+    "Cluster Manager": ["/dashboard", "/copilot", "/orders", "/feasibility", "/production-planning", "/capacity", "/artisans", "/artisan-registration", "/clusters", "/tasks", "/tracking", "/quality", "/attendance", "/products", "/inventory", "/procurement", "/earnings", "/payments", "/batches", "/dispatch", "/impact", "/sustainability"],
     Artisan: ["/dashboard", "/tasks", "/attendance", "/earnings", "/payments", "/impact"],
     "Quality Inspector": ["/dashboard", "/tracking", "/quality", "/batches"],
     "Procurement Manager": ["/dashboard", "/inventory", "/procurement", "/suppliers", "/products"],
     "Corporate Buyer": ["/dashboard", "/orders", "/hamper-builder", "/impact", "/dispatch"],
 };
 export function hasRoleAccess(role, path) {
-    return roleItems[role].includes(path);
+    return roleItems[role]?.includes(path) || false;
 }
-const roles = [
-    "Super Admin",
-    "Cluster Manager",
-    "Artisan",
-    "Quality Inspector",
-    "Procurement Manager",
-    "Corporate Buyer",
-];
 export default function AppShell({ role, onRoleChange, }) {
     const [mobileOpen, setMobileOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
@@ -83,15 +76,24 @@ export default function AppShell({ role, onRoleChange, }) {
         items: group.items.filter((item) => roleItems[role].includes(item.path)),
     }))
         .filter((group) => group.items.length > 0);
-    const storedUserName = (() => {
+    const storedUser = (() => {
         try {
-            return JSON.parse(localStorage.getItem("gramya.user") || "{}")?.name || "";
+            return JSON.parse(localStorage.getItem("gramya.user") || "{}") || {};
         } catch {
-            return "";
+            return {};
         }
     })();
-    const profileName = storedUserName || (role === "Artisan" ? "Meenakshi P." : role === "Corporate Buyer" ? "Aster & Co." : role === "Cluster Manager" ? "Kalaivani R." : role === "Quality Inspector" ? "Saraswathi N." : role === "Procurement Manager" ? "Arun Kumar" : "Dharsan M.");
-    const profileInitials = role === "Artisan" ? "MP" : role === "Corporate Buyer" ? "AC" : role === "Cluster Manager" ? "KR" : role === "Quality Inspector" ? "SN" : role === "Procurement Manager" ? "AK" : "DM";
+    const profileName = storedUser?.name || "Authenticated User";
+    const profileInitials = profileName
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() || "")
+        .join("") || "U";
+    const profileEmail = storedUser?.email || "";
+    const profileCluster = storedUser?.clusterName || (typeof storedUser?.cluster === "object" && storedUser?.cluster !== null
+        ? storedUser.cluster.name || ""
+        : "");
     const submitSearch = (event) => {
         event.preventDefault();
         if (!search.trim())
@@ -99,15 +101,14 @@ export default function AppShell({ role, onRoleChange, }) {
         navigate(`/orders?search=${encodeURIComponent(search.trim())}`);
         setMobileOpen(false);
     };
-    const selectRole = async (nextRole) => {
+    const handleLogout = async () => {
         setRoleOpen(false);
-        if (nextRole === role) return;
         await v1Api.logout().catch(() => {});
         localStorage.removeItem("gramya.token");
         localStorage.removeItem("gramya.role");
         localStorage.removeItem("gramya.user");
         onRoleChange("");
-        navigate("/login", { replace: true, state: { requestedRole: nextRole } });
+        navigate("/login", { replace: true });
     };
     return (<div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
       {mobileOpen && (<button className="mobile-backdrop" aria-label="Close navigation" onClick={() => setMobileOpen(false)}/>)}
@@ -117,7 +118,7 @@ export default function AppShell({ role, onRoleChange, }) {
             <Sprout size={21} strokeWidth={2.1}/>
           </div>
           <div className="brand-copy">
-            <span className="brand-name">gramya</span>
+            <span className="brand-name">Gramya</span>
             <span className="brand-caption">ARTISAN INTELLIGENCE</span>
           </div>
           <button className="icon-button sidebar-collapse" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={() => setCollapsed((value) => !value)}>
@@ -195,11 +196,19 @@ export default function AppShell({ role, onRoleChange, }) {
               <ChevronDown size={14}/>
             </button>
             {roleOpen && (<div className="popover role-popover">
-                <span className="popover-label">DEMO PERSONA</span>
-                {roles.map((item) => (<button className={`role-option ${item === role ? "role-option-active" : ""}`} key={item} onClick={() => selectRole(item)}>
-                    <span>{item}</span>{item === role && <span className="role-check">✓</span>}
-                  </button>))}
-                <button className="role-logout" onClick={() => { setRoleOpen(false); navigate("/login"); }}>Sign out</button>
+                <span className="popover-label">USER PROFILE</span>
+                <div style={{ padding: "6px 10px 10px", borderBottom: "1px solid var(--border, #e5e7eb)", marginBottom: 6 }}>
+                  <strong style={{ display: "block", fontSize: 13 }}>{profileName}</strong>
+                  {profileEmail && <small style={{ display: "block", opacity: 0.75, fontSize: 12 }}>{profileEmail}</small>}
+                  <small style={{ display: "block", opacity: 0.75, fontSize: 12 }}>{role}{profileCluster ? ` · ${profileCluster}` : ""}</small>
+                </div>
+                <button className="role-option" onClick={() => { setRoleOpen(false); navigate("/profile"); }}>
+                  <span>View Profile</span>
+                </button>
+                <button className="role-option" onClick={() => { setRoleOpen(false); navigate("/profile?tab=security"); }}>
+                  <span>Change Password</span>
+                </button>
+                <button className="role-logout" onClick={handleLogout}>Logout</button>
               </div>)}
           </div>
         </header>

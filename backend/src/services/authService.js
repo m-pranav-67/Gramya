@@ -4,7 +4,7 @@ const Artisan = require("../models/Artisan");
 const Cluster = require("../models/Cluster");
 const AppError = require("../utils/AppError");
 
-const PUBLIC_REGISTRATION_ROLES = new Set(["ARTISAN", "CORPORATE_BUYER"]);
+const PUBLIC_REGISTRATION_ROLES = new Set(["CORPORATE_BUYER"]);
 
 function issueToken(user) {
   return jwt.sign({ sub: user.id }, process.env.JWT_SECRET, { expiresIn: "12h" });

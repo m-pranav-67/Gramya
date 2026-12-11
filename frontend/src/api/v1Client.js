@@ -53,6 +53,11 @@ export const v1Api = {
     requestV1("/api/v1/auth/logout", {
       method: "POST",
     }),
+  changePassword: (payload) =>
+    requestV1("/api/v1/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 
   createManagedUser: (payload) =>
     requestV1("/api/v1/auth/users", {

@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const asyncHandler = require("../utils/asyncHandler");
 const AppError = require("../utils/AppError");
 const Cluster = require("../models/Cluster");
@@ -90,6 +91,28 @@ function createResourceController(definition) {
       values.cluster = req.user.cluster;
     }
     await validateReferences(definition, values);
+    if (definition.model.modelName === "Artisan" && values.email && !values.user) {
+      const normalizedEmail = String(values.email).trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+        throw new AppError("Please provide a valid email address.", 400);
+      }
+      if (await User.exists({ email: normalizedEmail })) {
+        throw new AppError("An account with this email already exists.", 409);
+      }
+      if (typeof values.password !== "string" || values.password.length < 8) {
+        throw new AppError("Password must contain at least 8 characters.", 400);
+      }
+      const provisionedUser = await User.create({
+        name: values.name,
+        email: normalizedEmail,
+        password: values.password,
+        role: "ARTISAN",
+        cluster: values.cluster,
+      });
+      values.email = normalizedEmail;
+      values.user = provisionedUser._id;
+    }
+    delete values.password;
     const item = await definition.model.create(values);
     res.status(201).json({ success: true, message: "Record created successfully.", data: { item } });
   });
