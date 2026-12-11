@@ -7,7 +7,7 @@ async function startServer() {
   await connectDatabase(config.mongoUri);
 
   const app = createApp({ clientUrl: config.clientUrl });
-  const server = app.listen(config.port, () => {
+  const server = app.listen(config.port, "0.0.0.0", () => {
     console.log(`GRAMYA API listening on port ${config.port}.`);
   });
 
