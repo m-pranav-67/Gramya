@@ -17,6 +17,7 @@ const dispatchRoutes = require("./routes/dispatchRoutes");
 const aiRoutes = require("./routes/aiRoutes");
 const kalaiAiRoutes = require("./modules/ai/routes/aiRoutes");
 const optimizationRoutes = require("./modules/optimization/routes/optimizationRoutes");
+const mcpRoutes = require("./modules/mcp/mcpRoutes");
 const { aiLimiter } = require("./middleware/rateLimit");
 
 function createApp(options = {}) {
@@ -59,6 +60,7 @@ function createApp(options = {}) {
   // KALAI360 AI & Optimization module routes (AI-optimization branch)
   app.use("/api/ai", aiLimiter, kalaiAiRoutes);
   app.use("/api/optimization", optimizationRoutes);
+  app.use("/api/mcp", mcpRoutes);
 
   // 404 handler
   app.use((req, res) => res.status(404).json({
