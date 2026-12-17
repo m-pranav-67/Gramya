@@ -199,18 +199,25 @@ export default function AppShell({ role, onRoleChange, }) {
                 <button className="text-button" onClick={() => { setNotificationOpen(false); navigate("/inventory"); }}>View all activity <ArrowUpRight size={14}/></button>
               </div>)}
           </div>
-          <button
-            type="button"
-            className="icon-button"
+          <label
             data-no-translate="true"
-            onClick={toggleLanguage}
-            aria-label={lang === "ta" ? "Switch to English" : "தமிழ் மொழிக்கு மாற்று"}
-            title={lang === "ta" ? "Switch to English" : "Switch to Tamil (தமிழ்)"}
-            style={{ width: "auto", padding: "0 10px", gap: 6, fontSize: 12, fontWeight: 600 }}
+            style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 8px", borderRadius: 8, border: "1px solid var(--border, #e5e7eb)", fontSize: 12, fontWeight: 600 }}
           >
-            <Languages size={16}/>
-            <span>{lang === "ta" ? "English" : "தமிழ்"}</span>
-          </button>
+            <Languages size={15}/>
+            <select
+              aria-label="Select application language"
+              value={lang}
+              onChange={(e) => setLang(e.target.value)}
+              style={{ border: "none", background: "transparent", fontSize: 12, fontWeight: 600, cursor: "pointer", outline: "none" }}
+            >
+              <option value="en">English</option>
+              <option value="ta">தமிழ்</option>
+              <option value="te">తెలుగు</option>
+              <option value="kn">ಕನ್ನಡ</option>
+              <option value="ml">മലയാളം</option>
+              <option value="hi">हिन्दी</option>
+            </select>
+          </label>
           <button className="icon-button help-button" aria-label="Help and support" onClick={() => navigate("/settings")}><CircleHelp size={18}/></button>
           <div className="profile-wrap">
             <button className="profile-button" aria-expanded={roleOpen} onClick={() => setRoleOpen((value) => !value)}>

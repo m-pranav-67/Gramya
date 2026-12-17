@@ -297,6 +297,11 @@ export const v1Api = {
   getClusterReviews: () => requestV1("/api/v1/reviews/cluster"),
   getWhatsappRecipients: () => requestV1("/api/v1/whatsapp/recipients"),
   getWhatsappTemplates: () => requestV1("/api/v1/whatsapp/templates"),
+  translateTexts: (payload) =>
+    requestV1("/api/v1/translate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   updateVoiceLanguage: (language) =>
     requestV1("/api/v1/voice-agent/language", {
       method: "PATCH",

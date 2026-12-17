@@ -57,16 +57,18 @@ function detectIntent(text) {
   if (
     q.includes('attendance') || q.includes('check in') || q.includes('present')
     || q.includes('வருகை') || q.includes('ஆஜர') || q.includes('வந்துவிட்டேன்') || q.includes('வேலைக்கு வந்து')
+    || q.includes('ഹാജർ') || q.includes('హాజరు') || q.includes('ಹಾಜರಾತಿ')
   ) {
     if (
       !q.includes('mark') && !q.includes('பதிவு') && !q.includes('போடு') && !q.includes('வந்துவிட்டேன்') && !q.includes('ஆஜர')
+      && !q.includes('രേഖപ്പെടുത്ത') && !q.includes('నమోదు') && !q.includes('ದಾಖಲಿಸಿ')
       && (q.includes('history') || q.includes('list') || q.includes('show') || q.includes('வரலாறு'))
     ) {
       return { type: 'TOOL', tool: 'get_my_attendance', args: {} };
     }
     return { type: 'TOOL', tool: 'mark_my_attendance', args: { status: 'PRESENT' } };
   }
-  if (q.includes('earning') || q.includes('income') || q.includes('வருமானம்') || q.includes('சம்பளம்')) {
+  if (q.includes('earning') || q.includes('income') || q.includes('வருமானம்') || q.includes('சம்பளம்') || q.includes('വരുമാനം') || q.includes('ఆదాయం') || q.includes('ಆದಾಯ')) {
     return { type: 'TOOL', tool: 'get_my_earnings', args: {} };
   }
   if (q.includes('payment') || q.includes('payout') || q.includes('paid') || q.includes('கட்டணம்') || q.includes('பணம்')) {
@@ -88,7 +90,11 @@ function detectIntent(text) {
   if (q.includes('new task') || q.includes('more work') || q.includes('additional work') || q.includes('புதிய பணி')) {
     return { type: 'TOOL', tool: 'request_new_task', args: {} };
   }
-  if (q.includes('task') || q.includes('work') || q.includes('பணி') || q.includes('வேலை')) {
+  if (
+    q.includes('task') || q.includes('work')
+    || q.includes('பணி') || q.includes('வேலை')
+    || q.includes('ജോലി') || q.includes('పను') || q.includes('ಕೆಲಸ')
+  ) {
     return { type: 'TOOL', tool: 'get_my_tasks', args: {} };
   }
   return { type: 'CLARIFY', message: 'Please ask about your tasks, attendance, earnings, payment status, or material shortages.' };
@@ -105,7 +111,8 @@ function formatToolResponse(toolName, result, lang = 'en-IN') {
       const lines = (result.tasks || []).slice(0, 10).map((t, i) => {
         const name = t.productName || t.product?.name || 'Production task';
         const orderPart = t.orderNumber ? ` · ${t.orderNumber}` : '';
-        return `${i + 1}. ${name}${orderPart} (${t.completedQuantity ?? 0}/${t.quantity ?? 0}, ${t.status})`;
+        const remaining = t.remainingQuantity ?? Math.max(0, (t.quantity ?? 0) - (t.completedQuantity ?? 0));
+        return `${i + 1}. ${name}${orderPart} (${t.completedQuantity ?? 0}/${t.quantity ?? 0}, ${remaining} left, ${t.status})`;
       });
       if (lang === 'ta-IN') {
         return `உங்களுக்கு ஒதுக்கப்பட்டுள்ள பணிகள் (${result.count}):\n${lines.join('\n')}\nஎந்தப் பணியைப் பற்றி மேலும் தெரிந்துகொள்ள விரும்புகிறீர்கள்?`;

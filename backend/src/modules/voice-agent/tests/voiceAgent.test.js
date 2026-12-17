@@ -10,7 +10,7 @@ describe('Balanced Autonomy Multilingual Voice Agent', () => {
       artisanDoc,
       ProductionTask: {
         find: (q) => {
-          expect(q).toEqual({ artisan: 'art-1' });
+          expect(q).toEqual({ artisan: 'art-1', status: { $nin: ['COMPLETED', 'CANCELLED', 'REJECTED', 'CLOSED'] } });
           return { select: () => ({ sort: () => ({ limit: () => ({ lean: async () => [{ _id: 't1', quantity: 10, completedQuantity: 2, status: 'IN_PROGRESS' }] }) }) }) };
         },
       },
@@ -92,7 +92,7 @@ describe('Balanced Autonomy Multilingual Voice Agent', () => {
     const deps = {
       ProductionTask: {
         find: (q) => {
-          expect(q).toEqual({ cluster: 'cluster-1' });
+          expect(q).toEqual({ cluster: 'cluster-1', status: { $nin: ['COMPLETED', 'CANCELLED', 'REJECTED', 'CLOSED'] } });
           return { select: () => ({ sort: () => ({ limit: () => ({ lean: async () => [] }) }) }) };
         },
       },
@@ -125,6 +125,47 @@ describe('Balanced Autonomy Multilingual Voice Agent', () => {
       expect(res.status).toBe('EXECUTED');
       expect(res.tool).toBe('mark_my_attendance');
       expect(res.reply).toBe('உங்கள் இன்றைய வருகை வெற்றிகரமாக பதிவு செய்யப்பட்டது.');
+    }
+  });
+
+  test('14. Malayalam, Telugu, Kannada, and English task & attendance commands route to correct tools', async () => {
+    const taskPhrases = [
+      { text: 'എന്റെ ജോലികൾ കാണിക്കൂ.', lang: 'ml-IN' },
+      { text: 'నా పనులను చూపించండి.', lang: 'te-IN' },
+      { text: 'ನನ್ನ ಕೆಲಸಗಳನ್ನು ತೋರಿಸಿ.', lang: 'kn-IN' },
+      { text: 'Show my tasks.', lang: 'en-IN' },
+    ];
+    for (const item of taskPhrases) {
+      const deps = {
+        artisanDoc,
+        ProductionTask: {
+          find: () => ({ select: () => ({ sort: () => ({ limit: () => ({ lean: async () => [] }) }) }) }),
+        },
+        AuditLog: { create: async () => ({}) },
+      };
+      const res = await processVoiceCommand({ transcript: item.text, language: item.lang, user: artisanUser }, deps);
+      expect(res.status).toBe('EXECUTED');
+      expect(res.tool).toBe('get_my_tasks');
+    }
+
+    const attPhrases = [
+      { text: 'ഇന്ന് എന്റെ ഹാജർ രേഖപ്പെടുത്തൂ.', lang: 'ml-IN' },
+      { text: 'ఈరోజు నా హాజరు నమోదు చేయండి.', lang: 'te-IN' },
+      { text: 'ಇಂದು ನನ್ನ ಹಾಜರಾತಿಯನ್ನು ದಾಖಲಿಸಿ.', lang: 'kn-IN' },
+      { text: 'Mark my attendance.', lang: 'en-IN' },
+    ];
+    for (const item of attPhrases) {
+      const deps = {
+        artisanDoc,
+        ArtisanAttendance: {
+          findOne: () => ({ lean: async () => null }),
+          create: async (doc) => ({ _id: 'att-1', ...doc }),
+        },
+        AuditLog: { create: async () => ({}) },
+      };
+      const res = await processVoiceCommand({ transcript: item.text, language: item.lang, user: artisanUser }, deps);
+      expect(res.status).toBe('EXECUTED');
+      expect(res.tool).toBe('mark_my_attendance');
     }
   });
 });

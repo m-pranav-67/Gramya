@@ -12,11 +12,12 @@ const TOOLS = {
     schema: { type: 'object', properties: {} },
     async handler(args, actor, deps = {}) {
       const TaskModel = deps.ProductionTask || ProductionTask;
+      const terminalStatuses = ['COMPLETED', 'CANCELLED', 'REJECTED', 'CLOSED'];
       const query = actor.role === 'ARTISAN'
-        ? { artisan: actor.artisanId }
+        ? { artisan: actor.artisanId, status: { $nin: terminalStatuses } }
         : actor.role === 'CLUSTER_MANAGER'
-          ? { cluster: actor.clusterId }
-          : {};
+          ? { cluster: actor.clusterId, status: { $nin: terminalStatuses } }
+          : { status: { $nin: terminalStatuses } };
       let cursor = TaskModel.find(query)
         .select('order product quantity completedQuantity status dueDate')
         .sort({ createdAt: -1 })
@@ -25,15 +26,20 @@ const TOOLS = {
         cursor = cursor.populate('product', 'name sku').populate('order', 'orderNumber');
       }
       const rawTasks = await cursor.lean();
-      const tasks = rawTasks.map((t) => ({
-        _id: t._id,
-        productName: t.product?.name || 'Production task',
-        orderNumber: t.order?.orderNumber || null,
-        quantity: t.quantity ?? 0,
-        completedQuantity: t.completedQuantity ?? 0,
-        status: t.status || 'ACTIVE',
-        dueDate: t.dueDate || null,
-      }));
+      const tasks = rawTasks.map((t) => {
+        const qty = t.quantity ?? 0;
+        const done = t.completedQuantity ?? 0;
+        return {
+          _id: t._id,
+          productName: t.product?.name || 'Production task',
+          orderNumber: t.order?.orderNumber || null,
+          quantity: qty,
+          completedQuantity: done,
+          remainingQuantity: Math.max(0, qty - done),
+          status: t.status || 'ACTIVE',
+          dueDate: t.dueDate || null,
+        };
+      });
       return { count: tasks.length, tasks };
     },
   },

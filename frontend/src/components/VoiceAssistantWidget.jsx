@@ -1,29 +1,36 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Mic, MicOff, RotateCcw, Send, Square, Volume2, X } from "lucide-react";
+import { Check, Mic, MicOff, RotateCcw, Send, Square, Volume2, VolumeX, X } from "lucide-react";
 import { v1Api } from "../api/v1Client";
 import { useToast } from "./Toast";
 
 const LANGUAGES = [
   { code: "en-IN", label: "English" },
   { code: "ta-IN", label: "தமிழ் (Tamil)" },
-  { code: "hi-IN", label: "हिन्दी (Hindi)" },
+  { code: "ml-IN", label: "മലയാളം (Malayalam)" },
   { code: "te-IN", label: "తెలుగు (Telugu)" },
   { code: "kn-IN", label: "ಕನ್ನಡ (Kannada)" },
-  { code: "ml-IN", label: "മലയാളം (Malayalam)" },
 ];
 
 export default function VoiceAssistantWidget({ onActionComplete }) {
   const toast = useToast();
-  const [language, setLanguage] = useState("ta-IN");
+  const [language, setLanguage] = useState(() => {
+    try {
+      return localStorage.getItem("gramya.voiceLang") || "ta-IN";
+    } catch {
+      return "ta-IN";
+    }
+  });
   const [listening, setListening] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [inputText, setInputText] = useState("");
   const [history, setHistory] = useState([]);
   const [pendingConfirm, setPendingConfirm] = useState(null);
   const [speaking, setSpeaking] = useState(false);
+  const [muted, setMuted] = useState(false);
   const mediaRecorderRef = useRef(null);
   const chunksRef = useRef([]);
   const audioRef = useRef(null);
+  const ttsCacheRef = useRef(new Map());
 
   const stopSpeaking = () => {
     if (audioRef.current) {
@@ -39,12 +46,19 @@ export default function VoiceAssistantWidget({ onActionComplete }) {
 
   useEffect(() => () => stopSpeaking(), []);
 
-  const speak = async (text, lang) => {
-    if (!text) return;
+  const speak = async (text, lang, force = false) => {
+    if (!text || (muted && !force)) return;
     stopSpeaking();
     setSpeaking(true);
+    const cacheKey = `${lang}:${text}`;
     try {
-      const tts = await v1Api.synthesizeVoiceTts({ text, language: lang });
+      let tts = ttsCacheRef.current.get(cacheKey);
+      if (!tts) {
+        tts = await v1Api.synthesizeVoiceTts({ text, language: lang });
+        if (tts?.audioBase64) {
+          ttsCacheRef.current.set(cacheKey, tts);
+        }
+      }
       if (tts?.audioBase64) {
         const audio = new Audio(`data:${tts.mimeType || "audio/wav"};base64,${tts.audioBase64}`);
         audioRef.current = audio;
@@ -177,20 +191,36 @@ export default function VoiceAssistantWidget({ onActionComplete }) {
           <span className="artisan-overline">SARVAM MULTILINGUAL VOICE ASSISTANT</span>
           <h3 style={{ margin: "2px 0 0" }}>Speak or type in your language</h3>
         </div>
-        <select
-          aria-label="Preferred voice language"
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <button
+            type="button"
+            className="button button-secondary button-small"
+            onClick={() => {
+              if (!muted) stopSpeaking();
+              setMuted((m) => !m);
+            }}
+            aria-label={muted ? "Unmute voice responses" : "Mute voice responses"}
+            title={muted ? "Unmute voice responses" : "Mute voice responses"}
+          >
+            {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+            {muted ? "Muted" : "Audio On"}
+          </button>
+          <select
+            aria-label="Preferred voice language"
           value={language}
-          onChange={(e) => {
-            const next = e.target.value;
-            setLanguage(next);
-            v1Api.updateVoiceLanguage(next).catch(() => {});
-          }}
+            onChange={(e) => {
+              const next = e.target.value;
+              setLanguage(next);
+              try { localStorage.setItem("gramya.voiceLang", next); } catch {}
+              v1Api.updateVoiceLanguage(next).catch(() => {});
+            }}
           style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #d5ddd2" }}
         >
           {LANGUAGES.map((l) => (
             <option key={l.code} value={l.code}>{l.label}</option>
           ))}
         </select>
+        </div>
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -267,7 +297,7 @@ export default function VoiceAssistantWidget({ onActionComplete }) {
                   className="icon-button"
                   title="Replay"
                   aria-label="Replay response"
-                  onClick={() => speak(item.text, language)}
+                  onClick={() => speak(item.text, language, true)}
                 >
                   <RotateCcw size={13} />
                 </button>

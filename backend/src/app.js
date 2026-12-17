@@ -21,6 +21,7 @@ const kalaiAiRoutes = require("./modules/ai/routes/aiRoutes");
 const optimizationRoutes = require("./modules/optimization/routes/optimizationRoutes");
 const mcpRoutes = require("./modules/mcp/mcpRoutes");
 const voiceAgentRoutes = require("./modules/voice-agent/voiceAgent.routes");
+const translationRoutes = require("./modules/translation/translation.routes");
 const { aiLimiter } = require("./middleware/rateLimit");
 
 function createApp(options = {}) {
@@ -67,6 +68,7 @@ function createApp(options = {}) {
   app.use("/api/optimization", optimizationRoutes);
   app.use("/api/mcp", mcpRoutes);
   app.use("/api/v1/voice-agent", voiceAgentRoutes);
+  app.use("/api/v1/translate", translationRoutes);
 
   // 404 handler
   app.use((req, res) => res.status(404).json({

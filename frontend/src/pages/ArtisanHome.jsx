@@ -35,7 +35,8 @@ export default function ArtisanHome() {
                 rate: t.pieceRate ?? 0,
                 status: t.status || "ACTIVE",
             }));
-            setTasks(mappedTasks);
+            const terminal = new Set(["COMPLETED", "CANCELLED", "REJECTED", "CLOSED"]);
+            setTasks(mappedTasks.filter((t) => !terminal.has(String(t.status).toUpperCase())));
             setEarnings(Array.isArray(earnRes?.items) ? earnRes.items : []);
             const today = new Date().toISOString().slice(0, 10);
             const checkedInToday = (Array.isArray(attRes?.items) ? attRes.items : []).some(
