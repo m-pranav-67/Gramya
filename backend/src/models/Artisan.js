@@ -21,6 +21,7 @@ const schema = new mongoose.Schema({
   currentWorkloadUnits: { type: Number, default: 0, min: 0 },
   isActive: { type: Boolean, default: true },
   isTestRecord: { type: Boolean, default: false },
+  reviewToken: { type: String, unique: true, sparse: true, trim: true, index: true },
   joinedAt: { type: Date, default: Date.now },
 }, { timestamps: true });
 

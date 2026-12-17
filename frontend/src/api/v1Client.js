@@ -271,6 +271,35 @@ export const v1Api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  queryVoiceAgent: (payload) =>
+    requestV1("/api/v1/voice-agent/query", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  queryVoiceAudio: (payload) =>
+    requestV1("/api/v1/voice-agent/audio", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  synthesizeVoiceTts: (payload) =>
+    requestV1("/api/v1/voice-agent/tts", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getPublicArtisanReviewInfo: (token) =>
+    requestV1(`/api/v1/reviews/public/${encodeURIComponent(token)}`),
+  submitPublicReview: (token, payload) =>
+    requestV1(`/api/v1/reviews/public/${encodeURIComponent(token)}`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getMyReviews: () => requestV1("/api/v1/reviews/my"),
+  getClusterReviews: () => requestV1("/api/v1/reviews/cluster"),
+  updateVoiceLanguage: (language) =>
+    requestV1("/api/v1/voice-agent/language", {
+      method: "PATCH",
+      body: JSON.stringify({ language }),
+    }),
 
   listAttendance: ({ page = 1, limit = 100 } = {}) => {
     const params = new URLSearchParams();

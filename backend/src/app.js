@@ -14,10 +14,12 @@ const procurementRoutes = require("./routes/procurementRoutes");
 const qualityRoutes = require("./routes/qualityRoutes");
 const batchRoutes = require("./routes/batchRoutes");
 const dispatchRoutes = require("./routes/dispatchRoutes");
+const reviewRoutes = require("./routes/reviewRoutes");
 const aiRoutes = require("./routes/aiRoutes");
 const kalaiAiRoutes = require("./modules/ai/routes/aiRoutes");
 const optimizationRoutes = require("./modules/optimization/routes/optimizationRoutes");
 const mcpRoutes = require("./modules/mcp/mcpRoutes");
+const voiceAgentRoutes = require("./modules/voice-agent/voiceAgent.routes");
 const { aiLimiter } = require("./middleware/rateLimit");
 
 function createApp(options = {}) {
@@ -55,12 +57,14 @@ function createApp(options = {}) {
   app.use("/api/v1/procurement", procurementRoutes);
   app.use("/api/v1/batches", batchRoutes);
   app.use("/api/v1/dispatch", dispatchRoutes);
+  app.use("/api/v1/reviews", reviewRoutes);
   app.use("/api/v1/ai", aiRoutes);
 
   // KALAI360 AI & Optimization module routes (AI-optimization branch)
   app.use("/api/ai", aiLimiter, kalaiAiRoutes);
   app.use("/api/optimization", optimizationRoutes);
   app.use("/api/mcp", mcpRoutes);
+  app.use("/api/v1/voice-agent", voiceAgentRoutes);
 
   // 404 handler
   app.use((req, res) => res.status(404).json({

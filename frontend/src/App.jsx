@@ -12,6 +12,7 @@ const CopilotPage = lazy(() => import("./pages/Copilot"));
 const ProfilePage = lazy(() => import("./pages/Profile"));
 const ArtisanRegistrationPage = lazy(() => import("./pages/ArtisanRegistration"));
 const LoginPage = lazy(() => import("./pages/Login"));
+const PublicReviewPage = lazy(() => import("./pages/PublicReview"));
 
 function isTokenValid(token) {
   if (!token || typeof token !== "string") return false;
@@ -93,6 +94,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<Suspense fallback={<PageLoading />}><LoginPage onLogin={setRole} /></Suspense>} />
+      <Route path="/review/:token" element={<Suspense fallback={<PageLoading />}><PublicReviewPage /></Suspense>} />
       <Route element={<ProtectedRoute role={role} checkingAuth={checkingAuth}><AppShell role={role} onRoleChange={setRole} /></ProtectedRoute>}>
         <Route path="/dashboard" element={<RoleGate role={role} path="/dashboard"><Suspense fallback={<PageLoading />}><Dashboard role={role} /></Suspense></RoleGate>} />
         <Route path="/orders" element={<RoleGate role={role} path="/orders"><Suspense fallback={<PageLoading />}><OrdersPage buyerOnly={role === "Corporate Buyer"} /></Suspense></RoleGate>} />

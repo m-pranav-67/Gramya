@@ -3,6 +3,8 @@ import { ArrowRight, BadgeCheck, Bell, CalendarCheck, Check, Clock3, HandCoins, 
 import { Link } from "react-router-dom";
 import { useToast } from "../components/Toast";
 import { v1Api } from "../api/v1Client";
+import VoiceAssistantWidget from "../components/VoiceAssistantWidget";
+import ArtisanReviewsSection from "../components/ArtisanReviewsSection";
 import { formatINR } from "../data/mockData";
 
 export default function ArtisanHome() {
@@ -93,6 +95,7 @@ export default function ArtisanHome() {
     return (<div className="artisan-app">
       <header className="artisan-mobile-header"><span className="artisan-brand"><Sprout size={19}/> gramya</span><button aria-label="Notifications" className="icon-button" onClick={() => toast("You are all caught up on notifications.")}><Bell size={18}/></button></header>
       <main className="artisan-home">
+        <VoiceAssistantWidget onActionComplete={loadData} />
         <div className="artisan-welcome"><div><span className="artisan-overline">TODAY'S WORKSPACE</span><h1>Vanakkam, {firstName}</h1><p>Here’s your workday at a glance.</p></div><span className="artisan-avatar">{initials}</span></div>
         <div className="artisan-cluster-chip"><MapPin size={14}/> Madurai Collective <span>·</span> <Leaf size={13}/> Coconut craft</div>
 
@@ -110,6 +113,7 @@ export default function ArtisanHome() {
         </article>)}</div>
 
         <section className="artisan-payment-note"><span><HandCoins size={17}/></span><div><strong>Clear work. Clear earnings.</strong><p>Each unit you complete is counted at your agreed piece-rate. Your payment history is always available.</p><button onClick={() => toast("Your demo earnings and payment history are up to date.")}>View earnings <ArrowRight size={13}/></button></div></section>
+        <ArtisanReviewsSection />
         <footer className="artisan-footer"><span><Sprout size={13}/> MADE WITH MEANING</span><span>Need help? Contact your cluster manager</span></footer>
       </main>
       <nav className="artisan-bottom-nav"><Link className="artisan-bottom-active" to="/dashboard"><Sprout size={17}/><span>Home</span></Link><Link to="/tasks"><Package size={17}/><span>Tasks</span></Link><Link to="/attendance"><CalendarCheck size={17}/><span>Attendance</span></Link><Link to="/earnings"><HandCoins size={17}/><span>Earnings</span></Link></nav>
