@@ -295,6 +295,8 @@ export const v1Api = {
     }),
   getMyReviews: () => requestV1("/api/v1/reviews/my"),
   getClusterReviews: () => requestV1("/api/v1/reviews/cluster"),
+  getWhatsappRecipients: () => requestV1("/api/v1/whatsapp/recipients"),
+  getWhatsappTemplates: () => requestV1("/api/v1/whatsapp/templates"),
   updateVoiceLanguage: (language) =>
     requestV1("/api/v1/voice-agent/language", {
       method: "PATCH",

@@ -22,6 +22,7 @@ const groups = [
     { label: "Operations", items: [
             { label: "Artisan Management", path: "/artisans", icon: Users },
             { label: "Artisan Registration", path: "/artisan-registration", icon: Users },
+            { label: "WhatsApp Updates", path: "/whatsapp-updates", icon: Bell },
             { label: "Artisan Clusters", path: "/clusters", icon: Sprout },
             { label: "Task Allocation", path: "/tasks", icon: ClipboardList },
             { label: "Production Tracking", path: "/tracking", icon: Activity },
@@ -53,7 +54,7 @@ const groups = [
 ];
 const roleItems = {
     "Super Admin": groups.flatMap((group) => group.items.map((item) => item.path)),
-    "Cluster Manager": ["/dashboard", "/copilot", "/orders", "/feasibility", "/production-planning", "/capacity", "/artisans", "/artisan-registration", "/clusters", "/tasks", "/tracking", "/quality", "/attendance", "/products", "/inventory", "/procurement", "/earnings", "/payments", "/batches", "/dispatch", "/impact", "/sustainability"],
+    "Cluster Manager": ["/dashboard", "/copilot", "/orders", "/feasibility", "/production-planning", "/capacity", "/artisans", "/artisan-registration", "/whatsapp-updates", "/clusters", "/tasks", "/tracking", "/quality", "/attendance", "/products", "/inventory", "/procurement", "/earnings", "/payments", "/batches", "/dispatch", "/impact", "/sustainability"],
     Artisan: ["/dashboard", "/tasks", "/attendance", "/earnings", "/payments", "/impact"],
     "Quality Inspector": ["/dashboard", "/tracking", "/quality", "/batches"],
     "Procurement Manager": ["/dashboard", "/inventory", "/procurement", "/suppliers", "/products"],

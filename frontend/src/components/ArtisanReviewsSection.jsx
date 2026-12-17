@@ -23,7 +23,11 @@ export default function ArtisanReviewsSection() {
 
   if (loading || !data) return null;
 
-  const reviewUrl = `${window.location.origin}/review/${data.reviewToken}`;
+  const FRONTEND_BASE_URL = (
+    import.meta?.env?.VITE_PUBLIC_APP_URL ||
+    (import.meta?.env?.PROD ? "https://gramya-gilt.vercel.app" : window.location.origin)
+  ).replace(/\/+$/, "");
+  const reviewUrl = `${FRONTEND_BASE_URL}/review/${data.reviewToken}`;
 
   const downloadQr = () => {
     const canvas = qrWrapRef.current?.querySelector("canvas");

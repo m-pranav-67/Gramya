@@ -15,6 +15,7 @@ const qualityRoutes = require("./routes/qualityRoutes");
 const batchRoutes = require("./routes/batchRoutes");
 const dispatchRoutes = require("./routes/dispatchRoutes");
 const reviewRoutes = require("./routes/reviewRoutes");
+const whatsappRoutes = require("./routes/whatsappRoutes");
 const aiRoutes = require("./routes/aiRoutes");
 const kalaiAiRoutes = require("./modules/ai/routes/aiRoutes");
 const optimizationRoutes = require("./modules/optimization/routes/optimizationRoutes");
@@ -58,6 +59,7 @@ function createApp(options = {}) {
   app.use("/api/v1/batches", batchRoutes);
   app.use("/api/v1/dispatch", dispatchRoutes);
   app.use("/api/v1/reviews", reviewRoutes);
+  app.use("/api/v1/whatsapp", whatsappRoutes);
   app.use("/api/v1/ai", aiRoutes);
 
   // KALAI360 AI & Optimization module routes (AI-optimization branch)

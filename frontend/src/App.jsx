@@ -11,6 +11,7 @@ const ModulePage = lazy(() => import("./pages/ModulePage"));
 const CopilotPage = lazy(() => import("./pages/Copilot"));
 const ProfilePage = lazy(() => import("./pages/Profile"));
 const ArtisanRegistrationPage = lazy(() => import("./pages/ArtisanRegistration"));
+const WhatsappUpdatesPage = lazy(() => import("./pages/WhatsappUpdates"));
 const LoginPage = lazy(() => import("./pages/Login"));
 const PublicReviewPage = lazy(() => import("./pages/PublicReview"));
 
@@ -103,6 +104,7 @@ export default function App() {
         <Route path="/copilot" element={<RoleGate role={role} path="/copilot"><Suspense fallback={<PageLoading />}><CopilotPage /></Suspense></RoleGate>} />
         <Route path="/profile" element={<Suspense fallback={<PageLoading />}><ProfilePage /></Suspense>} />
         <Route path="/artisan-registration" element={<RoleGate role={role} path="/artisan-registration"><Suspense fallback={<PageLoading />}><ArtisanRegistrationPage /></Suspense></RoleGate>} />
+        <Route path="/whatsapp-updates" element={<RoleGate role={role} path="/whatsapp-updates"><Suspense fallback={<PageLoading />}><WhatsappUpdatesPage /></Suspense></RoleGate>} />
         <Route path="/:moduleId" element={<RoleGate role={role}><Suspense fallback={<PageLoading />}><ModulePage /></Suspense></RoleGate>} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
